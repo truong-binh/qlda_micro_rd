@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+tests/results/*.raw.json
+.DS_Store
+backups/
