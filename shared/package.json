@@ -1,0 +1,20 @@
+{
+  "name": "@qlda/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Thư viện dùng chung cho các microservice QLDA R&D Miora Beauty: logger, lỗi, xác thực JWT, HTTP client giữa các service, DB client, tiện ích lập lịch.",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@supabase/postgrest-js": "^1.21.4",
+    "@supabase/supabase-js": "^2.110.0",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "undici": "^7.30.5",
+    "ws": "^8.21.0"
+  }
+}
