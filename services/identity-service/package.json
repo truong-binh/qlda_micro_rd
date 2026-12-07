@@ -1,0 +1,20 @@
+{
+  "name": "identity-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "User & Authorization Service — đăng nhập OTP (email/Lark), JWT, nâng quyền Quản lý, danh bạ PIC.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@qlda/shared": "file:../../shared",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^9.0.3"
+  }
+}
