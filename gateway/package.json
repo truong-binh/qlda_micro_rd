@@ -1,0 +1,24 @@
+{
+  "name": "api-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API Gateway — đầu mối duy nhất của Frontend: định tuyến tới các microservice, xác thực JWT, chính sách khách chỉ xem, rate-limit, timeout, lỗi thống nhất, tài liệu Swagger.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@qlda/shared": "file:../shared",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "http-proxy-middleware": "^3.0.5",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "jsonwebtoken": "^9.0.3"
+  }
+}
