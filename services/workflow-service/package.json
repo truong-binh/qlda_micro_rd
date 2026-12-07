@@ -1,0 +1,20 @@
+{
+  "name": "workflow-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Workflow Service — quy trình mẫu 27 bước, trạng thái & phụ thuộc các bước của dự án, phân quyền sửa bước, file đính kèm.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@qlda/shared": "file:../../shared",
+    "cloudinary": "^2.10.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "multer": "^2.2.0"
+  }
+}
