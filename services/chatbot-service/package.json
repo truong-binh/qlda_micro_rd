@@ -1,0 +1,19 @@
+{
+  "name": "chatbot-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chatbot Service — bot Lark (webhook), trợ lý AI tra cứu/cập nhật tiến độ dự án, đồng bộ thành viên Lark, góp ý & đánh giá.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@google/genai": "^2.10.0",
+    "@qlda/shared": "file:../../shared",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1"
+  }
+}
