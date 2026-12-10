@@ -1,0 +1,281 @@
+# ĐẢM BẢO CHẤT LƯỢNG VÀ KIỂM THỬ HỆ THỐNG QUẢN LÝ QUY TRÌNH PHÁT TRIỂN SẢN PHẨM R&D MIORA BEAUTY
+# Hệ thống microservices — chạy toàn bộ:  docker compose up --build
+#
+#   Trình duyệt ──► frontend (nginx, :5173)
+#   Trình duyệt ──► api-gateway (:8080) ──► identity | project | workflow | report | chatbot
+#   Mỗi service ──► PostgREST riêng ──► database riêng (identity_db, project_db, ...)
+#
+# Mạng:
+#   edge          : frontend + gateway (cổng public)
+#   services      : gateway + 5 service (gọi nhau qua API; KHÔNG có PostgREST/DB ở đây)
+#   <svc>-data    : 1 service + PostgREST của nó + postgres  -> service khác không chạm được DB
+# Biến bí mật lấy từ file .env (không commit) — xem .env.example.
+
+name: qlda-feelex
+
+x-service-env: &service-env
+  NODE_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  JWT_SECRET: ${JWT_SECRET:?Thiếu JWT_SECRET trong .env}
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Thiếu INTERNAL_SERVICE_TOKEN trong .env}
+  SERVICE_TIMEOUT_MS: ${SERVICE_TIMEOUT_MS:-5000}
+  SERVICE_RETRIES: ${SERVICE_RETRIES:-1}
+  APP_URL: ${APP_URL:-http://localhost:5173}
+  APP_NAME: ${APP_NAME:-Miora QLDA}
+  COMPANY_NAME: ${COMPANY_NAME:-Miora Beauty}
+  IDENTITY_SERVICE_URL: http://identity-service:4001
+  PROJECT_SERVICE_URL: http://project-service:4002
+  WORKFLOW_SERVICE_URL: http://workflow-service:4003
+  REPORT_SERVICE_URL: http://report-service:4004
+  CHATBOT_SERVICE_URL: http://chatbot-service:4005
+  # Lark (tuỳ chọn). Để trống = tắt mọi tính năng gửi tin Lark.
+  LARK_APP_ID: ${LARK_APP_ID:-}
+  LARK_APP_SECRET: ${LARK_APP_SECRET:-}
+  LARK_BASE_URL: ${LARK_BASE_URL:-https://open.larksuite.com}
+
+x-service-healthcheck: &service-healthcheck
+  interval: 10s
+  timeout: 3s
+  retries: 10
+  start_period: 15s
+
+x-postgrest: &postgrest
+  image: postgrest/postgrest:v12.2.3
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  # ------------------------------------------------------------------ DATABASE
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong .env}
+      POSTGRES_DB: postgres
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
+      PROJECT_DB_PASSWORD: ${PROJECT_DB_PASSWORD:?}
+      WORKFLOW_DB_PASSWORD: ${WORKFLOW_DB_PASSWORD:?}
+      REPORT_DB_PASSWORD: ${REPORT_DB_PASSWORD:?}
+      CHATBOT_DB_PASSWORD: ${CHATBOT_DB_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+      - ./database/schemas:/schemas:ro
+    networks: [identity-data, project-data, workflow-data, report-data, chatbot-data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d chatbot_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # PostgREST: 1 REST API riêng cho từng database (thay vai trò Supabase REST ở local).
+  identity-db-api:
+    <<: *postgrest
+    environment:
+      PGRST_DB_URI: postgres://identity_svc:${IDENTITY_DB_PASSWORD}@postgres:5432/identity_db
+      PGRST_DB_SCHEMAS: public
+      PGRST_JWT_SECRET: ${IDENTITY_DB_JWT_SECRET:?}
+      PGRST_DB_POOL: 10
+    networks: [identity-data]
+
+  project-db-api:
+    <<: *postgrest
+    environment:
+      PGRST_DB_URI: postgres://project_svc:${PROJECT_DB_PASSWORD}@postgres:5432/project_db
+      PGRST_DB_SCHEMAS: public
+      PGRST_JWT_SECRET: ${PROJECT_DB_JWT_SECRET:?}
+      PGRST_DB_POOL: 10
+    networks: [project-data]
+
+  workflow-db-api:
+    <<: *postgrest
+    environment:
+      PGRST_DB_URI: postgres://workflow_svc:${WORKFLOW_DB_PASSWORD}@postgres:5432/workflow_db
+      PGRST_DB_SCHEMAS: public
+      PGRST_JWT_SECRET: ${WORKFLOW_DB_JWT_SECRET:?}
+      PGRST_DB_POOL: 10
+    networks: [workflow-data]
+
+  report-db-api:
+    <<: *postgrest
+    environment:
+      PGRST_DB_URI: postgres://report_svc:${REPORT_DB_PASSWORD}@postgres:5432/report_db
+      PGRST_DB_SCHEMAS: public
+      PGRST_JWT_SECRET: ${REPORT_DB_JWT_SECRET:?}
+      PGRST_DB_POOL: 10
+    networks: [report-data]
+
+  chatbot-db-api:
+    <<: *postgrest
+    environment:
+      PGRST_DB_URI: postgres://chatbot_svc:${CHATBOT_DB_PASSWORD}@postgres:5432/chatbot_db
+      PGRST_DB_SCHEMAS: public
+      PGRST_JWT_SECRET: ${CHATBOT_DB_JWT_SECRET:?}
+      PGRST_DB_POOL: 10
+    networks: [chatbot-data]
+
+  # ------------------------------------------------------------------ MICROSERVICES
+  identity-service:
+    build: { context: ., dockerfile: services/identity-service/Dockerfile }
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      PORT: 4001
+      DB_REST_URL: http://identity-db-api:3000
+      DB_JWT_SECRET: ${IDENTITY_DB_JWT_SECRET}
+      DB_ROLE: identity_svc
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      MANAGER_CODE: ${MANAGER_CODE:?Thiếu MANAGER_CODE trong .env}
+      ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN:-}
+      OTP_DEV_LOG: ${OTP_DEV_LOG:-true}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    depends_on:
+      identity-db-api: { condition: service_started }
+    networks: [services, identity-data]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      <<: *service-healthcheck
+
+  workflow-service:
+    build: { context: ., dockerfile: services/workflow-service/Dockerfile }
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      PORT: 4003
+      DB_REST_URL: http://workflow-db-api:3000
+      DB_JWT_SECRET: ${WORKFLOW_DB_JWT_SECRET}
+      DB_ROLE: workflow_svc
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+    depends_on:
+      workflow-db-api: { condition: service_started }
+      identity-service: { condition: service_started }
+    networks: [services, workflow-data]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4003/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      <<: *service-healthcheck
+
+  project-service:
+    build: { context: ., dockerfile: services/project-service/Dockerfile }
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      PORT: 4002
+      DB_REST_URL: http://project-db-api:3000
+      DB_JWT_SECRET: ${PROJECT_DB_JWT_SECRET}
+      DB_ROLE: project_svc
+      SEED_JSON_DIR: /app/seed
+    depends_on:
+      project-db-api: { condition: service_started }
+      workflow-service: { condition: service_healthy }
+    networks: [services, project-data]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      <<: *service-healthcheck
+
+  report-service:
+    build: { context: ., dockerfile: services/report-service/Dockerfile }
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      PORT: 4004
+      SERVICE_TIMEOUT_MS: ${REPORT_SERVICE_TIMEOUT_MS:-8000}
+      DB_REST_URL: http://report-db-api:3000
+      DB_JWT_SECRET: ${REPORT_DB_JWT_SECRET}
+      DB_ROLE: report_svc
+      REMINDERS_ENABLED: ${REMINDERS_ENABLED:-true}
+      LARK_REPORT_CHAT_ID: ${LARK_REPORT_CHAT_ID:-}
+      STEP_DONE_WATCHER_OPEN_IDS: ${STEP_DONE_WATCHER_OPEN_IDS:-}
+      PRODUCT_NOTIFY_ENABLED: ${PRODUCT_NOTIFY_ENABLED:-false}
+    depends_on:
+      report-db-api: { condition: service_started }
+      project-service: { condition: service_started }
+      identity-service: { condition: service_started }
+    networks: [services, report-data]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4004/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      <<: *service-healthcheck
+
+  chatbot-service:
+    build: { context: ., dockerfile: services/chatbot-service/Dockerfile }
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      PORT: 4005
+      SERVICE_TIMEOUT_MS: ${CHATBOT_SERVICE_TIMEOUT_MS:-8000}
+      DB_REST_URL: http://chatbot-db-api:3000
+      DB_JWT_SECRET: ${CHATBOT_DB_JWT_SECRET}
+      DB_ROLE: chatbot_svc
+      LARK_ENCRYPT_KEY: ${LARK_ENCRYPT_KEY:-}
+      LARK_VERIFY_TOKEN: ${LARK_VERIFY_TOKEN:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-groq}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      chatbot-db-api: { condition: service_started }
+      project-service: { condition: service_started }
+      workflow-service: { condition: service_started }
+      identity-service: { condition: service_started }
+    networks: [services, chatbot-data]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4005/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      <<: *service-healthcheck
+
+  # ------------------------------------------------------------------ GATEWAY
+  api-gateway:
+    build: { context: ., dockerfile: gateway/Dockerfile }
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: 8080
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      IDENTITY_SERVICE_URL: http://identity-service:4001
+      PROJECT_SERVICE_URL: http://project-service:4002
+      WORKFLOW_SERVICE_URL: http://workflow-service:4003
+      REPORT_SERVICE_URL: http://report-service:4004
+      CHATBOT_SERVICE_URL: http://chatbot-service:4005
+      GATEWAY_PROXY_TIMEOUT_MS: ${GATEWAY_PROXY_TIMEOUT_MS:-15000}
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
+      OTP_REQUEST_LIMIT_PER_MINUTE: ${OTP_REQUEST_LIMIT_PER_MINUTE:-5}
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      identity-service: { condition: service_healthy }
+      project-service: { condition: service_healthy }
+      workflow-service: { condition: service_healthy }
+      report-service: { condition: service_healthy }
+      chatbot-service: { condition: service_healthy }
+    networks: [edge, services]
+
+  # ------------------------------------------------------------------ FRONTEND
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${PUBLIC_GATEWAY_URL:-http://localhost:8080}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      api-gateway: { condition: service_started }
+    networks: [edge]
+
+networks:
+  edge:
+  services:
+  identity-data:
+  project-data:
+  workflow-data:
+  report-data:
+  chatbot-data:
+
+volumes:
+  pgdata:
