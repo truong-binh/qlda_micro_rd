@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/brand-favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#9b2c63" />
+    <title>Miora QLDA — Quản lý dự án R&amp;D mỹ phẩm</title>
+    <!-- Inter: chữ chính. Không tải được (mạng nội bộ) thì tự lùi về Segoe UI,
+         xem --font trong src/styles/tokens.css. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <script>
+      // Sơn chủ đề TRƯỚC khi React mount để không chớp nền trắng ở chế độ tối.
+      // Phải khớp với src/theme.ts (cùng khoá localStorage, cùng cách quy đổi).
+      (function () {
+        try {
+          var saved = localStorage.getItem('feelex-theme')
+          var dark =
+            saved === 'dark' ||
+            (saved !== 'light' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light'
+        }
+      })()
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
