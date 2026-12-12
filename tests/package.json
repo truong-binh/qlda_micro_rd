@@ -1,0 +1,16 @@
+{
+  "name": "qlda-system-tests",
+  "private": true,
+  "description": "Kiểm thử API / tích hợp liên service / lỗi (fault) / frontend trên hệ thống Docker thật. Chạy sau: docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --build",
+  "scripts": {
+    "test:api": "node --test --test-concurrency=1 --test-timeout=900000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/api.xml api.test.js",
+    "test:integration": "node --test --test-concurrency=1 --test-timeout=900000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/integration.xml integration.test.js",
+    "test:fault": "node --test --test-concurrency=1 --test-timeout=1500000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/fault.xml fault.test.js",
+    "test:frontend": "node --test --test-concurrency=1 --test-timeout=900000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/frontend.xml frontend.test.js",
+    "test:all": "npm run test:api && npm run test:integration && npm run test:frontend && npm run test:fault",
+    "test:postman": "node run-postman.js"
+  },
+  "devDependencies": {
+    "newman": "^6.2.3"
+  }
+}
