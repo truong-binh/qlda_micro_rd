@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lark giả lập — Miora QLDA Bot</title>
+<style>
+  :root { --blue:#3370ff; --bg:#f5f6f7; --line:#e5e6eb; --text:#1f2329; --muted:#8f959e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; color:var(--text); background:var(--bg); height:100vh; display:flex; flex-direction:column; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:10px 18px; display:flex; align-items:center; gap:12px; }
+  header .logo { width:30px; height:30px; border-radius:8px; background:var(--blue); color:#fff; display:grid; place-items:center; font-weight:700; }
+  header h1 { font-size:16px; margin:0; }
+  header .note { color:var(--muted); font-size:12px; }
+  header .sp { flex:1; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:#fff; border-radius:6px; padding:6px 12px; }
+  button.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button:disabled { opacity:.5; cursor:default; }
+  main { flex:1; display:flex; min-height:0; }
+  aside { width:300px; background:#fff; border-right:1px solid var(--line); overflow-y:auto; }
+  .conv { display:flex; gap:10px; align-items:center; padding:10px 14px; cursor:pointer; border-bottom:1px solid #f2f3f5; }
+  .conv:hover { background:#f2f3f5; } .conv.active { background:#e1eaff; }
+  .av { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:600; flex:none; font-size:14px; }
+  .conv .meta { flex:1; min-width:0; } .conv .name { font-weight:600; font-size:14px; }
+  .conv .sub { color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .badge { background:#f54a45; color:#fff; border-radius:10px; font-size:11px; padding:1px 7px; }
+  .tag { font-size:10px; border:1px solid #ffb86b; color:#d46b08; border-radius:4px; padding:0 4px; margin-left:4px; }
+  section.chat { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .chat-head { background:#fff; border-bottom:1px solid var(--line); padding:12px 18px; }
+  .chat-head .t { font-weight:600; } .chat-head .s { color:var(--muted); font-size:12px; }
+  .msgs { flex:1; overflow-y:auto; padding:18px; display:flex; flex-direction:column; gap:14px; }
+  .row { display:flex; gap:10px; align-items:flex-start; max-width:78%; }
+  .row.me { align-self:flex-end; flex-direction:row-reverse; }
+  .bubble { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
+  .row.me .bubble { background:#d1e0ff; border-color:#b5cbff; }
+  .who { font-size:12px; color:var(--muted); margin-bottom:3px; }
+  .sys { align-self:center; color:var(--muted); font-size:12px; background:#eceef1; border-radius:10px; padding:3px 10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; min-width:280px; }
+  .card .ch { background:var(--blue); color:#fff; padding:8px 12px; font-weight:600; }
+  .card .cb { padding:10px 12px; white-space:pre-wrap; font-size:14px; line-height:1.5; }
+  .card .acts { display:flex; gap:8px; flex-wrap:wrap; padding:0 12px 10px; }
+  .card .acts a, .card .acts button { font-size:13px; padding:4px 10px; border:1px solid var(--line); border-radius:6px; text-decoration:none; color:var(--blue); background:#fff; }
+  .composer { background:#fff; border-top:1px solid var(--line); padding:10px 18px; }
+  .quick { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .quick button { font-size:12px; padding:3px 10px; border-radius:12px; }
+  .inputrow { display:flex; gap:8px; } .inputrow input { flex:1; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }
+  .empty { color:var(--muted); text-align:center; margin-top:60px; }
+  .time { font-size:11px; color:var(--muted); margin-top:2px; }
+  a { color:var(--blue); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">L</div>
+  <div>
+    <h1>Lark giả lập — Miora QLDA Bot</h1>
+    <div class="note">Môi trường DEMO/TEST: hiển thị tin nhắn hệ thống gửi qua Lark và cho phép đóng vai nhân viên nhắn với bot. Không gửi tin Lark thật.</div>
+  </div>
+  <div class="sp"></div>
+  <span class="note" id="status"></span>
+  <button id="clear">Xoá lịch sử tin</button>
+</header>
+<main>
+  <aside id="convs"></aside>
+  <section class="chat">
+    <div class="chat-head"><div class="t" id="title">—</div><div class="s" id="subtitle"></div></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="composer" id="composer" hidden>
+      <div class="quick" id="quick"></div>
+      <div class="inputrow">
+        <input id="text" placeholder="Nhắn cho Miora QLDA Bot…" autocomplete="off" />
+        <button class="primary" id="send">Gửi</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const COLORS = ['#3370ff', '#00b96b', '#f77234', '#7f3bf5', '#14c0ff', '#f5319d', '#d4a106', '#0fc6c2', '#8f959e', '#5c6b7a'];
+let dir = { users: [], groupChatId: 'oc_demo_group', webhookConfigured: false };
+let all = [];
+let current = 'group';
+let quickFor = null;
+const seen = {}; // conv -> số tin đã xem
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function md(s) {
+  return esc(s)
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank">$2</a>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+}
+const userBy = (id) => dir.users.find((u) => u.open_id === id);
+const initials = (n) => n.split(' ').slice(-1)[0][0];
+const colorOf = (id) => COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+const fmtTime = (iso) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+// Tin hệ thống gửi đi -> thuộc cuộc trò chuyện nào.
+function convOfOutbound(m) {
+  if (m.receive_id_type === 'open_id') return m.receive_id;
+  if (m.receive_id_type === 'email') return (dir.users.find((u) => u.email === m.receive_id) || {}).open_id || m.receive_id;
+  if (String(m.receive_id).startsWith('oc_p2p_')) return m.receive_id.slice(7);
+  if (m.receive_id === dir.groupChatId) return 'group';
+  return m.receive_id;
+}
+const convOfChat = (chatId) => (String(chatId).startsWith('oc_p2p_') ? chatId.slice(7) : chatId === dir.groupChatId ? 'group' : chatId);
+
+async function load() {
+  try {
+    const [out, inb] = await Promise.all([fetch('/__messages').then((r) => r.json()), fetch('/__inbound').then((r) => r.json())]);
+    all = [
+      ...out.map((m) => ({ kind: 'bot', at: m.at, conv: convOfOutbound(m), msg_type: m.msg_type, content: m.content })),
+      ...inb.map((m) => ({ kind: m.from === 'lark' ? 'sys' : 'me', at: m.at, conv: convOfChat(m.chat_id), text: m.text, from: m.from })),
+    ].sort((a, b) => a.at.localeCompare(b.at));
+    $('status').textContent = `${out.length} tin hệ thống đã gửi · cập nhật ${fmtTime(new Date().toISOString())}`;
+    render();
+  } catch (e) {
+    $('status').textContent = 'Mất kết nối Lark giả lập';
+  }
+}
+
+function preview(m) {
+  if (m.text) return m.text;
+  try {
+    const c = JSON.parse(m.content);
+    if (m.msg_type === 'text') return c.text;
+    return (c.header?.title?.content || '') + ' ' + (c.elements || []).map((e) => e.text?.content || '').join(' ');
+  } catch { return ''; }
+}
+
+function renderConvs() {
+  const convs = [{ id: 'group', name: 'Nhóm QLDA R&D', sub: 'Báo cáo tiến độ hằng ngày', color: '#3370ff', av: '👥' },
+    ...dir.users.map((u) => ({ id: u.open_id, name: u.name, sub: u.title, color: colorOf(u.open_id), av: initials(u.name), out: u.notInDirectory }))];
+  $('convs').innerHTML = convs.map((c) => {
+    const msgs = all.filter((m) => m.conv === c.id);
+    const unread = Math.max(0, msgs.length - (seen[c.id] || 0));
+    const last = msgs[msgs.length - 1];
+    return `<div class="conv ${c.id === current ? 'active' : ''}" data-id="${c.id}">
+      <div class="av" style="background:${c.color}">${esc(c.av)}</div>
+      <div class="meta"><div class="name">${esc(c.name)}${c.out ? '<span class="tag">chưa trong danh bạ</span>' : ''}</div>
+      <div class="sub">${esc(last ? preview(last).slice(0, 60) : c.sub)}</div></div>
+      ${unread && c.id !== current ? `<span class="badge">${unread}</span>` : ''}</div>`;
+  }).join('');
+  document.querySelectorAll('.conv').forEach((el) => (el.onclick = () => { current = el.dataset.id; render(true); }));
+}
+
+function renderCard(c, m) {
+  const title = c.header?.title?.content;
+  let body = '';
+  let acts = '';
+  for (const e of c.elements || []) {
+    if (e.tag === 'div' && e.text) body += md(e.text.content || '') + '\n';
+    else if (e.tag === 'markdown') body += md(e.content || '') + '\n';
+    else if (e.tag === 'hr') body += '<hr>';
+    else if (e.tag === 'note') body += `<div class="time">${md((e.elements || []).map((x) => x.content || '').join(' '))}</div>`;
+    else if (e.tag === 'action') {
+      for (const a of e.actions || []) {
+        const label = a.text?.content || 'Nút';
+        if (a.url || a.multi_url?.url) acts += `<a href="${esc(a.url || a.multi_url.url)}" target="_blank">${esc(label)}</a>`;
+        else if (a.value) acts += `<button data-value='${esc(JSON.stringify(a.value))}' data-label="${esc(label)}">${esc(label)}</button>`;
+      }
+    }
+  }
+  return `<div class="card">${title ? `<div class="ch">${esc(title)}</div>` : ''}<div class="cb">${body.trim()}</div>${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+}
+
+function renderMsgs(scroll) {
+  const box = $('msgs');
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  const msgs = all.filter((m) => m.conv === current);
+  seen[current] = msgs.length;
+  if (!msgs.length) {
+    box.innerHTML = `<div class="empty">Chưa có tin nhắn.${current === 'group' ? '<br>Báo cáo tiến độ được gửi vào nhóm mỗi sáng 9h hoặc khi Quản lý chạy "Gửi báo cáo".' : '<br>Thử nhắn "đăng nhập" để nhận mã đăng nhập web.'}</div>`;
+    return;
+  }
+  box.innerHTML = msgs.map((m) => {
+    if (m.kind === 'sys') return `<div class="sys">${esc(m.text)}</div>`;
+    if (m.kind === 'me') {
+      return `<div class="row me"><div class="av" style="background:${colorOf(m.from)}">${esc(initials(userBy(m.from)?.name || '?'))}</div>
+        <div><div class="bubble">${esc(m.text)}</div><div class="time" style="text-align:right">${fmtTime(m.at)}</div></div></div>`;
+    }
+    let inner;
+    try {
+      const c = JSON.parse(m.content);
+      inner = m.msg_type === 'interactive' ? renderCard(c, m) : `<div class="bubble">${md(c.text || '')}</div>`;
+    } catch { inner = `<div class="bubble">${esc(m.content)}</div>`; }
+    return `<div class="row"><div class="av" style="background:#3370ff">🤖</div>
+      <div><div class="who">Miora QLDA Bot</div>${inner}<div class="time">${fmtTime(m.at)}</div></div></div>`;
+  }).join('');
+  box.querySelectorAll('.card button[data-value]').forEach((b) => (b.onclick = () => simulate('card', { value: JSON.parse(b.dataset.value), label: b.dataset.label })));
+  if (scroll || atBottom) box.scrollTop = box.scrollHeight;
+}
+
+function render(scroll) {
+  renderConvs();
+  const u = userBy(current);
+  $('title').textContent = current === 'group' ? 'Nhóm QLDA R&D' : u ? u.name : current;
+  $('subtitle').textContent = current === 'group' ? `chat_id: ${dir.groupChatId} — nhóm nhận báo cáo tiến độ` : u ? `${u.title} · ${u.email} · open_id: ${u.open_id}` : '';
+  $('composer').hidden = !u || !dir.webhookConfigured;
+  if (u && quickFor !== current) {
+    quickFor = current; // chỉ vẽ lại nút gợi ý khi đổi cuộc trò chuyện (tránh mất cú bấm khi tự cập nhật)
+    const q = [
+      ['đăng nhập', () => send('đăng nhập')],
+      ['💡 Menu Góp ý', () => simulate('menu', {})],
+      ['Dự án nào đang trễ hạn?', () => send('Dự án nào đang trễ hạn?')],
+      ['Việc của tôi tuần này?', () => send('Việc của tôi tuần này là gì?')],
+    ];
+    if (u.notInDirectory) q.push(['➕ Thêm vào nhóm Lark (đồng bộ danh bạ)', () => simulate('member-added', {})]);
+    $('quick').innerHTML = '';
+    q.forEach(([label, fn]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; $('quick').appendChild(b); });
+  }
+  renderMsgs(scroll);
+}
+
+async function simulate(kind, extra) {
+  const r = await fetch(`/__simulate/${kind}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ openId: current, ...extra }) });
+  if (!r.ok) $('status').textContent = '⚠️ ' + ((await r.json().catch(() => ({}))).error || `Lỗi ${r.status}`);
+  load();
+  setTimeout(load, 800);
+}
+function send(text) { return simulate('message', { text }); }
+
+$('send').onclick = () => { const t = $('text').value.trim(); if (t) { send(t); $('text').value = ''; } };
+$('text').onkeydown = (e) => { if (e.key === 'Enter') $('send').click(); };
+$('clear').onclick = async () => { await fetch('/__messages', { method: 'DELETE' }); for (const k in seen) delete seen[k]; load(); };
+
+fetch('/__directory').then((r) => r.json()).then((d) => { dir = d; load(); setInterval(load, 1500); });
+</script>
+</body>
+</html>
