@@ -1,0 +1,36 @@
+/* ==========================================================================
+   ĐIỂM VÀO CỦA TOÀN BỘ CSS — thứ tự @import chính là thứ tự tầng (cascade).
+   Nguyên tắc: càng xuống dưới càng cụ thể, nên KHÔNG đổi thứ tự tuỳ tiện.
+
+     tokens      biến dùng chung (không có selector giao diện)
+     base        thẻ HTML, nền trang, tiện ích nhỏ dùng khắp nơi
+     components  mảnh giao diện tái sử dụng (nút, thẻ, bảng, modal…)
+     pages       phần riêng của từng trang
+
+   Muốn đổi tông màu / độ bo / bóng cả app -> sửa tokens.css.
+   Thêm trang mới -> tạo file trong pages/ rồi @import ở cuối danh sách.
+   ========================================================================== */
+
+@import './tokens.css';
+@import './base.css';
+
+@import './components/button.css';
+@import './components/appbar.css';
+@import './components/card.css';
+@import './components/page-header.css';
+@import './components/form.css';
+@import './components/table.css';
+@import './components/badge.css';
+@import './components/dropdown.css';
+@import './components/modal.css';
+@import './components/toast.css';
+
+@import './pages/dashboard.css';
+@import './pages/project-detail.css';
+@import './pages/report.css';
+@import './pages/milestone.css';
+@import './pages/workflow-map.css';
+@import './pages/pic-members.css';
+@import './pages/feedback.css';
+@import './pages/login.css';
+@import './pages/styleguide.css';

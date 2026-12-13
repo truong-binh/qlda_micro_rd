@@ -1,0 +1,259 @@
+/* ==========================================================================
+   NHÃN & CHIP — viên thuốc trạng thái, nhãn vai trò, chip PIC, chip đính kèm.
+   Công thức chung: nền mềm + chữ đậm cùng tông + viền cùng họ màu.
+   ========================================================================== */
+
+.status-pill,
+.role-badge,
+.badge,
+.count-pill,
+.fb-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--pill);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  padding: 3px 9px;
+  line-height: 1.35;
+}
+
+/* ---------- Trạng thái bước ---------- */
+.status-todo {
+  background: var(--muted-bg);
+  color: var(--muted-text);
+}
+
+.status-doing {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.status-done {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.status-pause {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.status-skip {
+  background: var(--skip-bg);
+  color: var(--n-500);
+  font-style: italic;
+}
+
+/* ---------- Trạng thái CẢ DỰ ÁN (khác trạng thái từng bước ở trên) ----------
+   Cố ý dùng tông khác .badge-* để không lẫn với nhãn tiến độ trên thẻ dự án. */
+.pstatus-active {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.pstatus-pending {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.pstatus-done {
+  background: var(--violet-bg);
+  color: var(--violet-text);
+}
+
+/* ---------- Nhãn trên thẻ dự án ---------- */
+.badge-late {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.badge-ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.badge-done {
+  background: var(--violet-bg);
+  color: var(--violet-text);
+}
+
+/* ---------- Vai trò người dùng (trên appbar) ---------- */
+.role-badge {
+  font-size: var(--fs-2xs);
+}
+
+.role-PIC {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.role-manager {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.role-viewer {
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--n-600);
+}
+
+/* ---------- Đếm số ---------- */
+.count-pill {
+  background: linear-gradient(180deg, var(--accent-500), var(--accent-600));
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.32);
+}
+
+.fb-count {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+/* ---------- Chip PIC ---------- */
+.pic-cell {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.pic-cell .ed-cell {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Nhiều PIC / 1 bước: mỗi người 1 chip, kèm ô nhập nhỏ để thêm. */
+.pic-multi {
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.pic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  background: var(--info-bg);
+  border: 1px solid var(--info-line);
+  border-radius: var(--pill);
+  padding: 1px 4px 1px 9px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--info-text);
+  line-height: 1.5;
+  transition: border-color var(--t), background var(--t);
+}
+
+.pic-chip:hover {
+  background: color-mix(in srgb, var(--info-bg) 78%, var(--info-line));
+}
+
+/* Tên dài tự xuống dòng trong chip, không tràn sang cột bên cạnh. */
+.pic-chip-name {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.pic-chip .pic-x {
+  flex: none;
+  border: none;
+  background: transparent;
+  color: color-mix(in srgb, var(--info-text) 62%, transparent);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  line-height: 1;
+  padding: 0 2px;
+  border-radius: var(--pill);
+  transition: color var(--t), background var(--t);
+}
+
+.pic-chip .pic-x:hover {
+  color: var(--danger);
+  background: rgba(220, 38, 38, 0.1);
+}
+
+/* Ô thêm PIC: gạch chân mảnh, không phải hộp to full-width. */
+.pic-cell .pic-add-input {
+  flex: 1 1 70px;
+  width: auto;
+  min-width: 60px;
+  border: none;
+  border-bottom: 1px dashed var(--border-strong);
+  border-radius: 0;
+  background: transparent;
+  padding: 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.pic-cell .pic-add-input:focus,
+.pic-cell .pic-add-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--brand);
+  box-shadow: none;
+}
+
+/* ---------- Chip file đính kèm ---------- */
+.att-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  padding: 2px 5px;
+  margin: 1px;
+  font-size: var(--fs-2xs);
+  max-width: 118px;
+  transition: border-color var(--t), background var(--t);
+}
+
+.att-chip:hover {
+  border-color: var(--brand-300);
+  background: var(--brand-soft);
+}
+
+.att-chip a {
+  color: var(--info);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.att-chip a:hover {
+  text-decoration: underline;
+}
+
+.att-x {
+  border: none;
+  background: none;
+  color: var(--n-400);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  line-height: 1;
+  padding: 0 1px;
+  border-radius: var(--pill);
+  transition: color var(--t);
+}
+
+.att-x:hover {
+  color: var(--danger);
+}
+
+/* Nút "+ file": dáng .btn.sm nhưng thu gọn cho vừa ô đính kèm. */
+.att-add {
+  min-height: 24px;
+  padding: 0 8px;
+  cursor: pointer;
+  font-size: var(--fs-2xs);
+}
+
+.att-add.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}

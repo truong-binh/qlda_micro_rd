@@ -1,0 +1,193 @@
+/* ==========================================================================
+   Ô NHẬP & NHÃN — một dáng chung cho input / select / textarea toàn app.
+   Ô nhỏ trong bảng dùng .ed-cell (xem table.css) để giữ mật độ dữ liệu.
+   ========================================================================== */
+
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+  transition: border-color var(--t), box-shadow var(--t), background var(--t);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--brand-400);
+  box-shadow: var(--ring);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--surface-3);
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+
+select {
+  cursor: pointer;
+}
+
+/* Nhãn mặc định (modal, form dọc) */
+label {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--text-2);
+  letter-spacing: 0.01em;
+  margin: var(--sp-3) 0 6px;
+}
+
+/* ---------- Dáng ô nhập "chuẩn" dùng ở thanh lọc và form ---------- */
+.project-filter-bar select,
+.filter-bar select,
+.filter-bar input,
+.report-head select,
+.mstone-toolbar select,
+.dashboard-filter-field input,
+.dashboard-filter-field select,
+.modal-card input,
+.modal-card select,
+.modal-card textarea,
+.edit-form-layout input,
+.edit-form-layout select,
+.create-project-modal input,
+.create-project-modal select,
+.login-form input,
+.notes-textarea,
+.cat-multiselect-btn,
+.notes-cell-btn {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.project-filter-bar select,
+.filter-bar select,
+.filter-bar input,
+.report-head select,
+.mstone-toolbar select,
+.dashboard-filter-field input,
+.dashboard-filter-field select,
+.cat-multiselect-btn {
+  height: var(--control-h);
+  padding: 0 var(--sp-3);
+}
+
+.modal-card input,
+.modal-card select,
+.edit-form-layout input,
+.edit-form-layout select,
+.create-project-modal input,
+.create-project-modal select {
+  height: var(--control-h);
+  padding: 0 var(--sp-3);
+}
+
+/* Ô chỉ đọc: nhìn ra ngay là không sửa được. */
+input[readonly] {
+  background: var(--surface-3);
+  color: var(--text-2);
+  cursor: default;
+}
+
+/* Ô ngày: icon lịch bớt chói, canh giữa nội dung. */
+input[type='date'] {
+  font-variant-numeric: tabular-nums;
+}
+input[type='date']::-webkit-calendar-picker-indicator {
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity var(--t);
+}
+input[type='date']:hover::-webkit-calendar-picker-indicator {
+  opacity: 0.9;
+}
+
+/* Bỏ mũi tên tăng/giảm mặc định của input số (đã có nút ± riêng). */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* ---------- Bố cục form hay dùng ---------- */
+.row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  align-items: end;
+}
+
+/* ---------- Nút tăng/giảm số ngày ---------- */
+.dur-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--t), box-shadow var(--t);
+}
+
+.dur-stepper:focus-within {
+  border-color: var(--brand-400);
+  box-shadow: var(--ring);
+}
+
+.dur-stepper button {
+  border: none;
+  background: var(--surface-3);
+  color: var(--n-700);
+  font-weight: 700;
+  width: 26px;
+  height: 28px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--fs-base);
+  line-height: 1;
+  transition: background var(--t), color var(--t);
+}
+
+.dur-stepper button:hover {
+  background: var(--brand-soft-2);
+  color: var(--brand-ink);
+}
+
+.dur-stepper button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--surface-3);
+  color: var(--n-500);
+}
+
+.dur-stepper input {
+  width: 52px;
+  border: none;
+  text-align: center;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  padding: 0;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.dur-stepper input:focus,
+.dur-stepper input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

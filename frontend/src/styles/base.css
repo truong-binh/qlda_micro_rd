@@ -1,0 +1,241 @@
+/* ==========================================================================
+   BASE — reset nhẹ, nền trang, kiểu chữ mặc định, focus, cuộn, chuyển động.
+   Chỉ đụng tới thẻ HTML thuần + vài lớp dùng chung toàn app.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg);
+  /* Hai vệt sáng rất nhạt ở đỉnh trang -> nền đỡ "phẳng chết" mà vẫn sạch. */
+  background-image:
+    radial-gradient(920px 420px at 8% -8%, var(--bg-tint-1), transparent 70%),
+    radial-gradient(760px 380px at 96% -12%, var(--bg-tint-2), transparent 72%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  line-height: var(--lh);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+}
+
+#root {
+  min-height: 100vh;
+}
+
+main {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--sp-6) var(--page-pad) var(--sp-8);
+}
+
+/* ---------- Tiêu đề ---------- */
+h1,
+h2,
+h3,
+h4 {
+  line-height: var(--lh-tight);
+  letter-spacing: -0.015em;
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* ---------- Liên kết ---------- */
+a {
+  color: var(--brand);
+  text-decoration-color: color-mix(in srgb, var(--brand) 35%, transparent);
+  text-underline-offset: 2px;
+}
+
+/* ---------- Số liệu: canh cột thẳng hàng (ngày, %, đếm bước) ---------- */
+.progress-label,
+.stat-card .value,
+.node-table td,
+.report-table td,
+.mstone-table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Focus: chỉ hiện khi dùng bàn phím, đồng bộ 1 kiểu ---------- */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-radius: var(--r-xs);
+}
+
+::selection {
+  background: rgba(217, 119, 6, 0.22);
+}
+
+::placeholder {
+  color: var(--text-3);
+}
+
+/* ---------- Thanh cuộn mảnh, hoà với nền ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+*::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: var(--pill);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-hover);
+  background-clip: content-box;
+  border: 3px solid transparent;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- Khối dùng chung ---------- */
+.empty-state {
+  text-align: center;
+  color: var(--text-2);
+  padding: var(--sp-8) var(--sp-5);
+  font-size: var(--fs-base);
+}
+
+.hint {
+  font-weight: 400;
+  font-style: normal;
+  color: var(--text-3);
+  margin-left: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+/* Khung "mẹo dùng" màu ấm ở đầu vài trang. Dùng bộ --warn-* để chế độ tối
+   tự lật nền/chữ, thay vì bám cứng vào thang amber (thang đó không lật). */
+.help-text {
+  background: linear-gradient(180deg, var(--warn-bg), var(--surface));
+  border: 1px solid var(--warn-line);
+  border-left: 3px solid var(--accent-400);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-sm);
+  border-radius: var(--r-sm);
+  margin-bottom: var(--sp-4);
+  color: var(--warn-text);
+  box-shadow: var(--shadow-xs);
+}
+
+.help-text strong {
+  color: var(--help-ink);
+}
+
+.computed-note {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  background: var(--surface-inset);
+  padding: var(--sp-3) var(--sp-3);
+  border-radius: var(--r-sm);
+  border-left: 3px solid var(--border-strong);
+}
+
+/* Link "← quay lại" trên đầu trang chi tiết. */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--text-2);
+  margin-bottom: var(--sp-3);
+  text-decoration: none;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 5px 10px 5px 8px;
+  border-radius: var(--pill);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border: 1px solid var(--border);
+  transition: color var(--t), border-color var(--t), background var(--t), transform var(--t);
+}
+
+.back-link:hover {
+  color: var(--brand);
+  border-color: var(--brand-line);
+  background: var(--surface);
+  transform: translateX(-2px);
+}
+
+.late-inline,
+.late-text,
+.due-today {
+  color: var(--danger-text);
+  font-weight: 700;
+}
+
+.late-text,
+.due-today {
+  text-align: center;
+}
+
+.due-upcoming {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+/* ---------- Chuyển động dùng lại ---------- */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Tôn trọng cài đặt "giảm chuyển động" của hệ điều hành. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

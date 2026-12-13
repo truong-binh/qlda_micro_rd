@@ -1,0 +1,304 @@
+/* ==========================================================================
+   DESIGN TOKENS — nguồn sự thật DUY NHẤT về màu / chữ / khoảng cách / bóng.
+   Quy ước: file này CHỈ khai báo biến, không viết selector giao diện.
+   Muốn đổi tông cả app -> sửa ở đây, không sửa rải rác trong component.
+   ========================================================================== */
+
+:root {
+  /* ---------- Thương hiệu: hồng mận (berry) — bản demo mỹ phẩm Miora ---------- */
+  --brand-50: #fdf2f7;
+  --brand-100: #fbe4ef;
+  --brand-200: #f5c6dc;
+  --brand-300: #eb9cc2;
+  --brand-400: #d16a9e;
+  --brand-500: #9b2c63;
+  --brand-600: #852454;
+  --brand-700: #6c1d45;
+  --brand-800: #521636;
+  --brand-900: #380f25;
+
+  --brand: var(--brand-500);
+  --brand-hover: var(--brand-600);
+
+  /* Bộ 4 token NGỮ NGHĨA của màu thương hiệu — dùng cái này trong component,
+     ĐỪNG dùng thẳng --brand-50/700, vì chế độ tối phải lật ngược sáng/tối:
+       --brand-ink     chữ/icon màu thương hiệu nằm trên nền surface
+       --brand-soft    nền nhạt (hover dòng bảng, chip mã bước…)
+       --brand-soft-2  nền nhạt đậm hơn 1 nấc
+       --brand-line    viền màu thương hiệu */
+  --brand-ink: var(--brand-700);
+  --brand-soft: var(--brand-50);
+  --brand-soft-2: var(--brand-100);
+  --brand-line: var(--brand-200);
+
+  /* ---------- Nhấn: amber (nút hành động chính) ---------- */
+  --accent-50: #fffbeb;
+  --accent-100: #fef3c7;
+  --accent-200: #fde68a;
+  --accent-300: #fcd34d;
+  --accent-400: #fbbf24;
+  --accent-500: #f59e0b;
+  --accent-600: #d97706;
+  --accent-700: #b45309;
+  --accent-800: #92400e;
+
+  --accent: var(--accent-600);
+  --accent-hover: var(--accent-700);
+  --accent-soft: var(--accent-50);
+
+  /* ---------- Trung tính ---------- */
+  --n-0: #ffffff;
+  --n-50: #f8fafc;
+  --n-100: #f1f5f9;
+  --n-200: #e6ebf1;
+  --n-300: #cfd8e3;
+  --n-400: #94a3b8;
+  --n-500: #64748b;
+  --n-600: #475569;
+  --n-700: #334155;
+  --n-800: #1e293b;
+  --n-900: #0f172a;
+
+  /* ---------- Nền & bề mặt ---------- */
+  --bg: #eef2f7;
+  --bg-tint-1: rgba(46, 82, 102, 0.07); /* vệt sáng góc trên trái */
+  --bg-tint-2: rgba(217, 119, 6, 0.05); /* vệt ấm góc trên phải */
+  --surface: var(--n-0);
+  --surface-2: var(--n-50);
+  --surface-3: var(--n-100);
+  --surface-inset: #f7f9fc;
+  --border: var(--n-200);
+  --border-strong: var(--n-300);
+  --border-hair: rgba(15, 23, 42, 0.06);
+
+  /* ---------- Chữ ---------- */
+  --text: var(--n-900);
+  --text-2: var(--n-600);
+  --text-3: #8592a3;
+  --text-on-brand: #ffffff;
+  --text-on-brand-2: rgba(255, 255, 255, 0.72);
+
+  /* ---------- Trạng thái (nền mềm + chữ đậm cùng tông) ---------- */
+  --ok: #059669;
+  --ok-bg: #dcfce7;
+  --ok-text: #065f46;
+  --ok-line: #a7f3d0;
+
+  --warn: #d97706;
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
+  --warn-line: #fcd34d;
+
+  --danger: #dc2626;
+  --danger-bg: #fee2e2;
+  --danger-text: #b91c1c;
+  --danger-line: #fecaca;
+
+  --info: #2563eb;
+  --info-bg: #dbeafe;
+  --info-text: #1e40af;
+  --info-line: #bfdbfe;
+
+  --muted-bg: var(--n-100);
+  --muted-text: var(--n-600);
+
+  --violet-bg: #ede9fe;
+  --violet-text: #5b21b6;
+  --skip-bg: #e9edf2;
+  --help-ink: #422006;
+
+  /* Bề mặt phụ hay bị quên khi đổi chủ đề: đầu bảng, lưới Gantt, toast, cuộn. */
+  --table-head: #eef2f7;
+  --grid-head: #e7edf3;
+  --grid-month: #dae2ea;
+  --current-head-bg: #fde68a; /* ô tiêu đề tuần hiện tại ở Milestone */
+  --current-col-bg: rgba(253, 230, 138, 0.5); /* cả cột tuần hiện tại */
+  --toast-bg: #1e293b;
+  --toast-bg-2: #16212f;
+  --scrollbar: #bcc7d6;
+  --scrollbar-hover: #9dabbd;
+
+  /* ---------- Giai đoạn A–G (dùng chung cho stage group + milestone) ---------- */
+  --stage-a: #7c3aed;
+  --stage-b: #059669;
+  --stage-c: #ca8a04;
+  --stage-d: #ea580c;
+  --stage-e: #2563eb;
+  --stage-f: #dc2626;
+  --stage-g: #475569;
+
+  --stage-a-soft: #f5f0ff;
+  --stage-b-soft: #ecfdf5;
+  --stage-c-soft: #fefce8;
+  --stage-d-soft: #fff7ed;
+  --stage-e-soft: #eff6ff;
+  --stage-f-soft: #fef2f2;
+  --stage-g-soft: #f4f7fa;
+
+  /* ---------- Chữ: họ + thang cỡ ---------- */
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --fs-2xs: 10.5px;
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-base: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 25px;
+  --fs-3xl: 32px;
+
+  --lh-tight: 1.2;
+  --lh: 1.5;
+  --tracking-caps: 0.06em; /* cho nhãn IN HOA nhỏ */
+
+  /* ---------- Khoảng cách (thang 4px) ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+
+  /* ---------- Bo góc ---------- */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --pill: 999px;
+
+  /* ---------- Bóng: nhiều lớp, ám nhẹ màu thương hiệu ---------- */
+  --shadow-xs: 0 1px 2px rgba(16, 29, 37, 0.05);
+  --shadow-sm: 0 1px 2px rgba(16, 29, 37, 0.05), 0 2px 6px rgba(16, 29, 37, 0.05);
+  --shadow: 0 2px 4px rgba(16, 29, 37, 0.05), 0 8px 20px rgba(16, 29, 37, 0.08);
+  --shadow-md: 0 4px 8px rgba(16, 29, 37, 0.06), 0 14px 32px rgba(16, 29, 37, 0.1);
+  --shadow-lg: 0 12px 24px rgba(16, 29, 37, 0.12), 0 32px 64px rgba(16, 29, 37, 0.18);
+  --shadow-brand: 0 6px 18px rgba(46, 82, 102, 0.28);
+  --shadow-accent: 0 4px 14px rgba(217, 119, 6, 0.3);
+
+  /* ---------- Vòng focus ---------- */
+  --ring: 0 0 0 3px rgba(46, 82, 102, 0.2);
+  --ring-accent: 0 0 0 3px rgba(217, 119, 6, 0.28);
+  --ring-danger: 0 0 0 3px rgba(220, 38, 38, 0.22);
+
+  /* ---------- Chuyển động ---------- */
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --t-fast: 0.12s var(--ease);
+  --t: 0.18s var(--ease);
+  --t-slow: 0.32s var(--ease);
+
+  /* ---------- Bố cục ---------- */
+  --page-max: 1500px;
+  --page-pad: var(--sp-5);
+  --appbar-h: 62px;
+  --control-h: 36px;
+  --control-h-sm: 30px;
+
+  color-scheme: light;
+}
+
+/* ==========================================================================
+   CHẾ ĐỘ TỐI — CHỈ ghi đè token, KHÔNG đụng tới component nào.
+   Chọn chủ đề nằm ở JS (src/theme.ts + đoạn script trong index.html): nó quy
+   'system' về 'light'/'dark' rồi gắn data-theme lên <html>. Nhờ vậy ở đây chỉ
+   cần 1 khối duy nhất, khỏi lặp lại cho @media (prefers-color-scheme).
+   ========================================================================== */
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Thang trung tính LẬT NGƯỢC: n-50 = nền tối nhất, n-900 = chữ sáng nhất.
+     Nhờ vậy mọi component đang dùng --n-700 làm màu chữ / --n-100 làm nền
+     tự đúng ở chế độ tối mà không phải sửa 1 dòng nào. */
+  --n-0: #0f1a24;
+  --n-50: #14202b;
+  --n-100: #1a2733;
+  --n-200: #243343;
+  --n-300: #33475b;
+  --n-400: #6f8296;
+  --n-500: #94a6b8;
+  --n-600: #b3c2d0;
+  --n-700: #d4dde6;
+  --n-800: #e7eef4;
+  --n-900: #f3f8fc;
+
+  --bg: #0b141d;
+  --bg-tint-1: rgba(93, 141, 168, 0.14);
+  --bg-tint-2: rgba(217, 119, 6, 0.1);
+  --surface: #131f2a;
+  --surface-2: #17242f;
+  --surface-3: #1d2b38;
+  --surface-inset: #101b24;
+  --border: #243544;
+  --border-strong: #33495c;
+  --border-hair: rgba(255, 255, 255, 0.07);
+
+  --text: #eaf1f7;
+  --text-2: #a9bacb;
+  --text-3: #7f92a5;
+
+  --brand-ink: #f2a9cb;
+  --brand-soft: #2a1622;
+  --brand-soft-2: #351c2b;
+  --brand-line: #55304a;
+
+  --ok: #34d399;
+  --ok-bg: #10291f;
+  --ok-text: #6ee7b7;
+  --ok-line: #1e5340;
+
+  --warn: #fbbf24;
+  --warn-bg: #2d2211;
+  --warn-text: #fcd34d;
+  --warn-line: #55401a;
+
+  --danger: #f87171;
+  --danger-bg: #2f1719;
+  --danger-text: #fca5a5;
+  --danger-line: #582427;
+
+  --info: #60a5fa;
+  --info-bg: #152640;
+  --info-text: #93c5fd;
+  --info-line: #23436e;
+
+  --muted-bg: #1d2b38;
+  --muted-text: #a9bacb;
+
+  --violet-bg: #241d3f;
+  --violet-text: #c4b5fd;
+  --skip-bg: #1e2a35;
+  --help-ink: #fde68a;
+
+  --table-head: #18242f;
+  --grid-head: #1a2833;
+  --grid-month: #21313f;
+  --current-head-bg: #3c3016;
+  --current-col-bg: rgba(251, 191, 36, 0.12);
+  --toast-bg: #223042;
+  --toast-bg-2: #16212f;
+  --scrollbar: #33495c;
+  --scrollbar-hover: #46617a;
+
+  /* Nền mềm của 7 giai đoạn: chuyển sang sắc tối cùng tông. */
+  --stage-a-soft: #221a38;
+  --stage-b-soft: #0e2a22;
+  --stage-c-soft: #2a2410;
+  --stage-d-soft: #2d1d10;
+  --stage-e-soft: #131f38;
+  --stage-f-soft: #2d1618;
+  --stage-g-soft: #1b2836;
+
+  /* Nền tối cần bóng đen sâu hơn thì mới thấy được chiều sâu. */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 10px 24px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 14px rgba(0, 0, 0, 0.5), 0 18px 40px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 32px rgba(0, 0, 0, 0.55), 0 40px 80px rgba(0, 0, 0, 0.6);
+
+  --ring: 0 0 0 3px rgba(140, 190, 216, 0.28);
+}

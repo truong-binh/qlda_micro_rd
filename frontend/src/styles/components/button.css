@@ -1,0 +1,151 @@
+/* ==========================================================================
+   NÚT BẤM — 1 nền tảng .btn + các biến thể primary / ghost / action / danger.
+   Chiều cao thống nhất theo --control-h để mọi thanh công cụ thẳng hàng.
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--control-h);
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--n-700);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition:
+    background var(--t),
+    color var(--t),
+    border-color var(--t),
+    box-shadow var(--t),
+    transform var(--t-fast);
+}
+
+.btn:hover {
+  background: var(--surface-2);
+  border-color: var(--brand-300);
+  color: var(--brand-ink);
+}
+
+.btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ---------- Chính: amber, nổi rõ nhất trên trang ---------- */
+.btn.primary {
+  background: linear-gradient(180deg, var(--accent-500), var(--accent-600));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: var(--shadow-accent);
+}
+
+.btn.primary:hover {
+  background: linear-gradient(180deg, var(--accent-600), var(--accent-700));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.38);
+}
+
+/* ---------- Phụ: viền nhạt, nền trắng ---------- */
+.btn.action-btn {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--n-700);
+}
+
+.btn.action-btn:hover {
+  border-color: var(--brand-300);
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+}
+
+/* ---------- Ghost: mặc định là nút chìm trên nền sáng.
+   Riêng trong .appbar (nền teal đậm) sẽ đổi sang bản sáng — xem appbar.css. --- */
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--n-600);
+  box-shadow: none;
+}
+
+.btn.ghost:hover {
+  background: var(--n-100);
+  border-color: transparent;
+  color: var(--n-800);
+}
+
+/* ---------- Nguy hiểm: xoá / gỡ ---------- */
+.btn.danger,
+.btn.danger-btn {
+  color: var(--danger-text);
+  border-color: var(--danger-line);
+  background: var(--surface);
+}
+
+.btn.danger:hover,
+.btn.danger-btn:hover {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger-text);
+}
+
+.btn.danger:focus-visible,
+.btn.danger-btn:focus-visible {
+  box-shadow: var(--ring-danger);
+}
+
+/* ---------- Cỡ nhỏ ---------- */
+.btn.sm {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-xs);
+  border-radius: var(--r-xs);
+}
+
+.btn.compact-btn {
+  padding: 0 var(--sp-3);
+  max-width: 110px;
+}
+
+/* Nút mở hộp chọn file (đính kèm) — dùng chung dáng .btn.sm */
+.file-btn {
+  cursor: pointer;
+}
+
+/* ---------- Nút chỉ có icon (đổi sáng/tối…): vuông, bo tròn ---------- */
+.btn.icon-btn {
+  width: var(--control-h-sm);
+  min-width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  min-height: var(--control-h-sm);
+  padding: 0;
+  border-radius: var(--pill);
+}
+
+.btn.icon-btn svg {
+  display: block;
+}
