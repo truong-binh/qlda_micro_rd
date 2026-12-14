@@ -1,0 +1,41 @@
+/* ==========================================================================
+   ĐẦU TRANG (.project-header) — khối tiêu đề + số liệu tóm tắt + nút hành động.
+   Dùng chung ở Danh sách dự án, Milestone, Sơ đồ bước… nên nằm ở components,
+   không nằm trong 1 trang cụ thể.
+   ========================================================================== */
+
+.project-header {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: var(--sp-4) var(--sp-5);
+  margin-bottom: var(--sp-4);
+  box-shadow: var(--shadow-sm);
+}
+
+.project-header h2 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-xl);
+  letter-spacing: -0.02em;
+  color: var(--n-900);
+}
+
+.project-header .meta {
+  display: flex;
+  gap: var(--sp-2) var(--sp-4);
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.project-header .meta b {
+  color: var(--n-800);
+}
+
+.project-header .actions {
+  margin-top: var(--sp-3);
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}

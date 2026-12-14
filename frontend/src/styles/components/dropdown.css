@@ -1,0 +1,163 @@
+/* ==========================================================================
+   MENU XỔ XUỐNG — ô chọn nhiều (ngành hàng / giai đoạn), gợi ý mã dự án,
+   và nút mở ghi chú trong bảng. Chung 1 dáng: nút → panel nổi có bóng.
+   ========================================================================== */
+
+.cat-multiselect,
+.code-combobox {
+  position: relative;
+}
+
+.cat-multiselect.stage-filter {
+  min-width: 220px;
+}
+
+.cat-multiselect-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  font-weight: 500;
+}
+
+.cat-multiselect-btn:hover {
+  border-color: var(--brand-300);
+}
+
+.cat-caret {
+  color: var(--text-3);
+  font-size: var(--fs-2xs);
+  transition: transform var(--t);
+}
+
+.cat-multiselect-menu,
+.code-combobox-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-md);
+  padding: 6px;
+  max-height: 260px;
+  overflow: auto;
+  animation: pop-in var(--t) both;
+}
+
+.cat-multiselect-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 7px 8px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-sm);
+  color: var(--n-700);
+  cursor: pointer;
+  transition: background var(--t);
+}
+
+.cat-multiselect-item:hover {
+  background: var(--brand-soft);
+}
+
+/* Ô tích: phải CHẶN dáng "ô nhập của thanh lọc" tràn vào (dashboard.css đặt
+   .dashboard-filter-field input { width: 100% } và form.css cho cao 40px + viền
+   + padding) — không chặn thì ô tích phình thành một ô vuông to. dashboard.css
+   nạp SAU file này nên phải cụ thể hơn nó, vì vậy mới thêm [type='checkbox']. */
+.cat-multiselect-item input[type='checkbox'] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+  accent-color: var(--brand);
+}
+
+/* Mỗi dòng là thẻ <label> nên cũng dính kiểu nhãn của thanh lọc (in hoa, đậm,
+   chữ nhỏ, có margin). Trả về dáng chữ thường của một mục chọn. */
+.cat-multiselect .cat-multiselect-item {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+  color: var(--n-700);
+}
+
+/* Số dự án của mỗi trạng thái, đẩy sát mép phải của dòng chọn. */
+.cat-multiselect-count {
+  margin-left: auto;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.code-combobox-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 8px;
+  border: none;
+  background: none;
+  border-radius: var(--r-xs);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  color: var(--n-700);
+  cursor: pointer;
+  transition: background var(--t);
+}
+
+.code-combobox-item:hover {
+  background: var(--brand-soft);
+}
+
+.code-combobox-item strong {
+  font-size: var(--fs-sm);
+  color: var(--n-800);
+}
+
+.code-combobox-item span {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+/* ---------- Ô ghi chú trong bảng: bấm để mở modal ---------- */
+.notes-cell-btn {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  text-align: left;
+  padding: 6px 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-color: transparent;
+  background: var(--surface-inset);
+  transition: border-color var(--t), background var(--t), color var(--t);
+}
+
+.notes-cell-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.notes-placeholder {
+  color: var(--text-3);
+}

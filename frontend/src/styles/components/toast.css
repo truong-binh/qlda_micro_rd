@@ -1,0 +1,29 @@
+/* ==========================================================================
+   TOAST — báo ngắn ở góc dưới phải, tự trượt lên khi hiện.
+   ========================================================================== */
+
+.toast {
+  position: fixed;
+  bottom: var(--sp-6);
+  right: var(--sp-6);
+  z-index: 200;
+  max-width: min(420px, calc(100vw - 48px));
+  padding: 11px var(--sp-4);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, var(--toast-bg), var(--toast-bg-2));
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1.45;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  transition: opacity var(--t-slow), transform var(--t-slow);
+  pointer-events: none;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: none;
+}
