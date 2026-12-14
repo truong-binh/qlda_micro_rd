@@ -1,0 +1,26 @@
+/* ==========================================================================
+   TRANG BÁO CÁO — khung bảng dùng chung ở components/card.css, ở đây chỉ là
+   phần riêng của báo cáo (bảng, ô ngày, nút nhỏ trong đầu khung).
+   ========================================================================== */
+
+.report-table th:first-child,
+.report-table td:first-child {
+  padding-left: var(--sp-4);
+}
+
+.report-table th:last-child,
+.report-table td:last-child {
+  padding-right: var(--sp-4);
+}
+
+.report-filters .filter-date input[type='date'] {
+  font-size: var(--fs-sm);
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+}
+
+.report-head .btn.sm {
+  min-height: var(--control-h-sm);
+}
