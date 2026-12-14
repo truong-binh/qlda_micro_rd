@@ -1,0 +1,309 @@
+/* ==========================================================================
+   HỘP THOẠI — nền mờ + thẻ nổi, mở ra có chuyển động nhẹ.
+   Các modal chuyên biệt (tạo/sửa dự án, ghi chú, xem ảnh) kế thừa dáng này.
+   ========================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-5);
+  background: rgba(10, 20, 28, 0.52);
+  backdrop-filter: blur(4px) saturate(1.1);
+  -webkit-backdrop-filter: blur(4px) saturate(1.1);
+  animation: fade-in var(--t) both;
+}
+
+.modal-card {
+  width: min(680px, 92vw);
+  max-height: 92vh;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  box-shadow: var(--shadow-lg);
+  animation: pop-in var(--t-slow) both;
+}
+
+.modal-sub {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  margin-top: 2px;
+  margin-bottom: var(--sp-3);
+}
+
+.modal-card input,
+.modal-card select,
+.modal-card textarea {
+  width: 100%;
+  padding: 8px 10px;
+}
+
+.modal-actions {
+  margin-top: var(--sp-4);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+/* ---------- Modal TẠO dự án ---------- */
+.create-project-modal,
+.edit-project-modal {
+  width: min(760px, 94vw);
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.create-modal-title,
+.edit-modal-title {
+  margin: 0;
+  padding: var(--sp-5) var(--sp-5) 2px;
+  font-size: var(--fs-2xl);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.02em;
+  color: var(--n-900);
+}
+
+.create-modal-sub,
+.edit-modal-sub {
+  margin: 0;
+  padding: 0 var(--sp-5) var(--sp-4);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.create-form-layout,
+.edit-form-layout {
+  padding: 0 var(--sp-5) var(--sp-3);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.create-row-full,
+.edit-row-full {
+  grid-column: 1 / -1;
+}
+
+.create-project-modal label,
+.edit-form-layout label {
+  margin: 0 0 5px;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.create-project-modal input,
+.create-project-modal select,
+.edit-form-layout input,
+.edit-form-layout select {
+  width: 100%;
+}
+
+.create-form-layout .field-owner input,
+.create-form-layout .field-start-date input,
+.edit-owner-field,
+.edit-start-field,
+.edit-owner-field input,
+.edit-start-field input {
+  max-width: 320px;
+}
+
+/* Chân modal: tách khỏi phần nhập bằng 1 dải nền nhạt. */
+.create-project-modal .modal-actions,
+.edit-modal-actions {
+  margin-top: 0;
+  padding: var(--sp-3) var(--sp-5) var(--sp-4);
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+}
+
+.edit-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.edit-modal-actions-right {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+@media (max-width: 980px) {
+  .create-form-layout,
+  .edit-form-layout {
+    grid-template-columns: 1fr;
+  }
+  .create-row-full,
+  .edit-row-full {
+    grid-column: auto;
+  }
+  .edit-owner-field,
+  .edit-start-field,
+  .edit-owner-field input,
+  .edit-start-field input {
+    max-width: 100%;
+  }
+}
+
+/* ---------- Modal ghi chú ---------- */
+.notes-modal {
+  width: min(560px, 94vw);
+  padding: var(--sp-5);
+}
+
+.notes-modal-title {
+  margin: 0 0 2px;
+  font-size: var(--fs-lg);
+}
+
+.notes-modal-sub {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.notes-textarea {
+  width: 100%;
+  min-height: 150px;
+  resize: vertical;
+  padding: var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-base);
+  line-height: var(--lh);
+}
+
+/* ---------- Form "Kết quả" (gộp Ghi chú + Đính kèm) ---------- */
+.result-modal {
+  width: min(600px, 95vw);
+}
+.result-field-label {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--text-3);
+  margin: var(--sp-2) 0 4px;
+}
+/* Khung "Yêu cầu" của bước — nền vàng nhạt, nổi bật cho PIC biết cần nhập gì. */
+.result-req-box {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  border-radius: var(--r-xs);
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-2);
+  color: var(--warn-text);
+  font-size: var(--fs-sm);
+}
+/* Giữ xuống dòng của yêu cầu nhiều dòng (vd A1, B1). */
+.result-req-box > span:last-child {
+  white-space: pre-line;
+  line-height: 1.4;
+}
+.result-req-label {
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: var(--fs-2xs);
+  letter-spacing: var(--tracking-caps);
+  white-space: nowrap;
+}
+/* Link phát hiện trong ô Nhập (form Kết quả) — bấm mở thẳng. */
+.result-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--sp-2);
+}
+.result-links a {
+  color: var(--info);
+  text-decoration: none;
+  font-size: var(--fs-sm);
+  word-break: break-all;
+}
+.result-links a:hover {
+  text-decoration: underline;
+}
+
+.result-att-block {
+  margin-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+  padding-top: var(--sp-2);
+}
+.result-att-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.result-att-head .result-field-label {
+  margin: 0;
+}
+.result-att-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.result-att-empty {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+/* ---------- Xem ảnh đính kèm ---------- */
+.img-preview-card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: var(--sp-3);
+  width: min(90vw, 900px);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  box-shadow: var(--shadow-lg);
+  animation: pop-in var(--t-slow) both;
+}
+
+.img-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.img-preview-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--n-700);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.img-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.img-preview-img {
+  max-width: 100%;
+  max-height: calc(90vh - 70px);
+  object-fit: contain;
+  border-radius: var(--r-sm);
+  margin: 0 auto;
+  background: var(--surface-3);
+}

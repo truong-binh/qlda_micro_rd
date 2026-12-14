@@ -1,0 +1,254 @@
+/* ==========================================================================
+   BẢNG — dùng chung cho bảng bước (.node-table) và bảng báo cáo (.report-table).
+   Giữ nguyên mật độ dữ liệu (chữ nhỏ, dòng gọn) nhưng đọc dễ hơn nhờ
+   đầu bảng tương phản, kẻ dòng mảnh và hiệu ứng rê chuột.
+   ========================================================================== */
+
+.node-table,
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+/* Cố định độ rộng cột để các bảng theo giai đoạn thẳng hàng nhau. */
+.node-table {
+  table-layout: fixed;
+}
+
+.node-table th,
+.report-table th {
+  position: relative;
+  background: linear-gradient(180deg, var(--surface-2), var(--table-head));
+  color: var(--text-3);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.node-table td,
+.report-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-top: 1px solid var(--border-hair);
+  vertical-align: middle;
+  color: var(--n-700);
+}
+
+.report-table td {
+  vertical-align: top;
+}
+
+.node-table tbody tr,
+.report-table tbody tr {
+  transition: background var(--t), box-shadow var(--t);
+}
+
+.node-table tbody tr:hover,
+.report-table tbody tr:hover {
+  background: var(--brand-soft);
+}
+
+.report-table tbody tr {
+  cursor: pointer;
+}
+
+.report-table .col-due {
+  white-space: nowrap;
+}
+
+/* Bước đã xong: mờ đi cho khỏi nhiễu, rê chuột thì rõ lại để sửa. */
+.node-table tbody tr.row-done {
+  opacity: 0.55;
+}
+
+.node-table tbody tr.row-done:hover {
+  opacity: 1;
+}
+
+.node-table td.name-skipped {
+  text-decoration: line-through;
+  color: var(--text-3);
+}
+
+.node-id {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-soft-2);
+  border-radius: var(--r-xs);
+  padding: 2px 6px;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Ô nhập trong bảng: gọn, chỉ nổi khi chạm vào ---------- */
+.ed-cell {
+  width: 100%;
+  min-width: 60px;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
+  padding: 5px 7px;
+  font-size: var(--fs-sm);
+  font-family: inherit;
+  background: var(--surface-inset);
+  color: var(--text);
+}
+
+.ed-cell:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.node-table .ed-cell:focus,
+.node-table .ed-cell:focus-visible {
+  outline: none;
+  border-color: var(--brand-400);
+  background: var(--surface);
+  box-shadow: var(--ring);
+}
+
+.node-table select.ed-cell {
+  cursor: pointer;
+}
+
+/* Ô ngày trong bảng: gọn hơn 1 chút để giá trị dd/mm/yyyy hiện đủ. */
+.node-table input[type='date'].ed-cell {
+  padding: 5px 3px;
+  font-size: var(--fs-xs);
+  letter-spacing: -0.01em;
+}
+
+.ed-cell:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-2);
+}
+
+/* Ô trạng thái: tô màu theo tình trạng để quét mắt nhanh cả bảng. */
+.node-table select.stsel-done {
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+  color: var(--ok-text);
+  font-weight: 700;
+}
+
+.node-table select.stsel-doing {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+  color: var(--warn-text);
+  font-weight: 700;
+}
+
+/* ---------- Độ rộng cột bảng bước (giữ nguyên bố cục cũ) ---------- */
+.col-id {
+  width: 54px;
+}
+.col-name {
+  width: 200px;
+}
+.col-dept {
+  width: 80px;
+}
+.col-pic {
+  width: 140px;
+}
+.col-dur {
+  width: 100px;
+  text-align: center;
+}
+.col-status {
+  width: 108px;
+}
+/* Đủ rộng cho ô chọn ngày dd/mm/yyyy + icon lịch, không bị cắt đuôi. */
+.col-date {
+  width: 126px;
+}
+.col-late {
+  width: 60px;
+  text-align: center;
+}
+.col-deps {
+  width: 80px;
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+}
+.col-notes {
+  width: 130px;
+}
+.col-att {
+  width: 130px;
+}
+
+/* Cột "Kết quả" gộp Ghi chú + Đính kèm -> 1 ô mở form. */
+.col-result {
+  width: 230px;
+}
+.result-cell-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 260px;
+  text-align: left;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  padding: 6px 9px;
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.result-cell-btn:hover {
+  border-color: var(--brand-300);
+  background: var(--brand-soft);
+}
+.result-notes {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+}
+.result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.result-att-badge,
+.result-req-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: var(--pill);
+  white-space: nowrap;
+}
+.result-att-badge {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+.result-req-flag {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+/* Link trong ô Kết quả: bấm là mở thẳng (đã stopPropagation để không mở form). */
+.result-link {
+  color: var(--info);
+  text-decoration: underline;
+  word-break: break-all;
+}
+.result-link:hover {
+  color: var(--info-text);
+}
