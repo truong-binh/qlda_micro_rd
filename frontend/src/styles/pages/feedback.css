@@ -1,0 +1,165 @@
+/* ==========================================================================
+   TRANG GÓP Ý & FEEDBACK (Quản lý) — danh sách thẻ góp ý / hỏi đáp chatbot.
+   ========================================================================== */
+
+.fb-page {
+  max-width: 900px;
+}
+
+.fb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-5);
+}
+
+.fb-head h2 {
+  margin: 0;
+  color: var(--n-900);
+  font-size: var(--fs-2xl);
+  letter-spacing: -0.02em;
+}
+
+.fb-section {
+  margin-bottom: var(--sp-7);
+}
+
+.fb-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-md);
+  color: var(--n-700);
+}
+
+.fb-empty {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  padding: var(--sp-3) 2px;
+}
+
+.fb-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.fb-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: var(--sp-4);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--t), box-shadow var(--t);
+  animation: fade-up var(--t-slow) both;
+}
+
+.fb-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
+}
+
+.fb-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.fb-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  margin-bottom: 6px;
+}
+
+.fb-meta b {
+  color: var(--n-900);
+  font-size: var(--fs-base);
+}
+
+.fb-time {
+  color: var(--text-3);
+}
+
+.fb-tag {
+  background: var(--surface-3);
+  border-radius: var(--r-xs);
+  padding: 1px 8px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.fb-rating {
+  font-weight: 700;
+}
+
+.fb-rating-good {
+  color: var(--ok);
+}
+
+.fb-rating-improve {
+  color: var(--accent-700);
+}
+
+.fb-message {
+  font-size: var(--fs-base);
+  color: var(--n-800);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.55;
+}
+
+.fb-qa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fb-q,
+.fb-a {
+  font-size: var(--fs-base);
+  color: var(--n-800);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.fb-a {
+  color: var(--text-2);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.fb-qa-label {
+  display: inline-block;
+  font-size: var(--fs-2xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--text-3);
+  margin-right: 6px;
+}
+
+.fb-done {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .fb-card {
+    flex-direction: column;
+  }
+  .fb-done {
+    align-self: flex-end;
+  }
+}
