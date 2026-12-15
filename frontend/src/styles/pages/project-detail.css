@@ -1,0 +1,145 @@
+/* ==========================================================================
+   TRANG CHI TIẾT DỰ ÁN — đầu trang thông tin, nhóm bước theo giai đoạn A–G.
+   ========================================================================== */
+
+/* Thu nhỏ riêng trang này (~12%) để bảng 13 cột vừa màn hình. */
+.project-detail-page {
+  zoom: 0.875;
+}
+
+/* ---------- Thẻ thông tin dự án (dáng chung ở components/page-header.css) ---------- */
+.project-info-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: var(--sp-5) var(--sp-6);
+  margin-bottom: var(--sp-4);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Dải màu thương hiệu dọc mép trái. */
+.project-info-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--brand-400), var(--accent-400));
+}
+
+.project-info-card h2 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-3xl);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--n-900);
+}
+
+.project-info-meta {
+  display: flex;
+  gap: var(--sp-2) var(--sp-5);
+  flex-wrap: wrap;
+  color: var(--text-2);
+  font-size: var(--fs-base);
+}
+
+.project-info-meta b {
+  color: var(--n-800);
+  font-weight: 700;
+}
+
+.project-info-actions {
+  margin-top: var(--sp-4);
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+/* ---------- Nhóm bước theo giai đoạn ---------- */
+.stage-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--r);
+  margin-bottom: var(--sp-4);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  animation: fade-up var(--t-slow) both;
+}
+
+/* Màu nhận diện từng giai đoạn: viền trái đậm + nền đầu khung nhạt cùng tông. */
+.stage-A {
+  border-left-color: var(--stage-a);
+}
+.stage-B {
+  border-left-color: var(--stage-b);
+}
+.stage-C {
+  border-left-color: var(--stage-c);
+}
+.stage-D {
+  border-left-color: var(--stage-d);
+}
+.stage-E {
+  border-left-color: var(--stage-e);
+}
+.stage-F {
+  border-left-color: var(--stage-f);
+}
+.stage-G {
+  border-left-color: var(--stage-g);
+}
+
+.stage-header {
+  padding: var(--sp-3) var(--sp-4);
+  font-weight: 700;
+  font-size: var(--fs-base);
+  color: var(--n-800);
+  letter-spacing: -0.01em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.stage-header.stage-A {
+  background: linear-gradient(180deg, var(--stage-a-soft), var(--surface));
+}
+.stage-header.stage-B {
+  background: linear-gradient(180deg, var(--stage-b-soft), var(--surface));
+}
+.stage-header.stage-C {
+  background: linear-gradient(180deg, var(--stage-c-soft), var(--surface));
+}
+.stage-header.stage-D {
+  background: linear-gradient(180deg, var(--stage-d-soft), var(--surface));
+}
+.stage-header.stage-E {
+  background: linear-gradient(180deg, var(--stage-e-soft), var(--surface));
+}
+.stage-header.stage-F {
+  background: linear-gradient(180deg, var(--stage-f-soft), var(--surface));
+}
+.stage-header.stage-G {
+  background: linear-gradient(180deg, var(--stage-g-soft), var(--surface));
+}
+
+.stage-progress {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--pill);
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+/* Chú thích mô tả bước (dấu ⓘ cạnh tên bước) */
+.node-desc-info {
+  color: var(--text-3);
+  cursor: help;
+  margin-left: 4px;
+}
