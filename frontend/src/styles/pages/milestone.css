@@ -1,0 +1,250 @@
+/* ==========================================================================
+   TRANG MILESTONE — lưới Gantt theo tuần: cột dự án dính trái, 2 hàng đầu
+   (tháng / tuần) dính trên. Mọi offset dính ở đây phải khớp nhau:
+   hàng tháng cao 24px  ->  hàng tuần dính ở top: 24px.
+   ========================================================================== */
+
+.mstone-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.mstone-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: auto;
+  max-height: 78vh;
+  box-shadow: var(--shadow-sm);
+}
+
+.mstone-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-xs);
+  width: max-content;
+}
+
+.mstone-table th,
+.mstone-table td {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 6px;
+  vertical-align: top;
+}
+
+.mstone-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--grid-head);
+  font-weight: 700;
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  z-index: 2;
+}
+
+/* Cột tên dự án: dính bên trái, luôn đọc được khi cuộn ngang. */
+.mstone-col-project {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 1;
+  width: 150px;
+  min-width: 150px;
+  max-width: 150px;
+  overflow-wrap: break-word;
+  font-weight: 600;
+  color: var(--n-700);
+  box-shadow: 1px 0 0 var(--border);
+}
+
+.mstone-table thead th.mstone-col-project {
+  background: var(--grid-head);
+  z-index: 4;
+}
+
+.mstone-table tbody tr:hover td {
+  background: var(--brand-soft);
+}
+
+.mstone-table tbody tr:hover td.mstone-col-project {
+  background: var(--brand-soft-2);
+}
+
+.mstone-week-col {
+  min-width: 48px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.mstone-week-col .mstone-week-num {
+  font-size: var(--fs-xs);
+}
+
+.mstone-week-col .mstone-week-date {
+  font-size: 9px;
+  color: var(--text-3);
+  font-weight: 500;
+  display: block;
+}
+
+/* Tuần hiện tại: cột được đánh dấu suốt chiều cao bảng. */
+.mstone-week-col.is-current {
+  background: var(--current-head-bg);
+  box-shadow: inset 0 -2px 0 var(--accent-500);
+  color: var(--warn-text);
+}
+
+.mstone-cell {
+  text-align: center;
+  min-height: 30px;
+  padding: 3px;
+}
+
+.mstone-cell.is-current-col {
+  background: var(--current-col-bg);
+}
+
+/* Hàng 1 = dải tháng dính sát mép trên; hàng 2 = tuần dính ngay dưới (24px). */
+.mstone-month-bar {
+  background: var(--grid-month);
+  font-weight: 800;
+  color: var(--n-600);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 3px 6px;
+  height: 24px;
+  box-sizing: border-box;
+  top: 0;
+  z-index: 3;
+}
+
+.mstone-table thead th.mstone-week-col {
+  top: 24px;
+  z-index: 2;
+}
+
+/* ---------- Chú giải dính đáy khung ---------- */
+.mstone-legend {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  border-top: 1px solid var(--border);
+  align-items: center;
+}
+
+.mstone-legend .item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+/* ---------- Chip bước trong ô tuần ---------- */
+.mstone-chip {
+  display: inline-block;
+  padding: 3px 6px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  color: #fff;
+  margin: 1px;
+  cursor: pointer;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--t-fast), box-shadow var(--t-fast), filter var(--t-fast);
+}
+
+.mstone-chip:hover {
+  transform: translateY(-1px) scale(1.06);
+  box-shadow: var(--shadow);
+  filter: saturate(1.15);
+}
+
+.mstone-chip.is-done {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.mstone-chip.is-late {
+  box-shadow: 0 0 0 2px var(--danger-text), var(--shadow-xs);
+}
+
+/* Cột tuần đều nhau: chip xếp dọc trong ô. */
+.mstone-equal .mstone-week-col,
+.mstone-equal .mstone-cell {
+  width: 46px;
+  min-width: 46px;
+}
+
+.mstone-equal .mstone-cell .mstone-chip {
+  display: block;
+  width: fit-content;
+  margin: 2px auto;
+}
+
+/* Chế độ chip có TÊN BƯỚC: cột rộng hơn, khoá cứng để không co giãn. */
+.mstone-wide .mstone-week-col,
+.mstone-wide .mstone-cell {
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+.mstone-equal .mstone-cell .mstone-chip.has-name {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Chip 1 hàng: mã + tên cùng dòng, dài quá thì cắt bằng '…' (tooltip xem đủ). */
+.mstone-chip.has-name {
+  padding: 4px 5px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mstone-chip-name {
+  font-size: 9px;
+  font-weight: 500;
+  opacity: 0.92;
+}
+
+.mstone-A {
+  background: linear-gradient(160deg, #8b5cf6, var(--stage-a));
+}
+.mstone-B {
+  background: linear-gradient(160deg, #10b981, var(--stage-b));
+}
+.mstone-C {
+  background: linear-gradient(160deg, #eab308, var(--stage-c));
+}
+.mstone-D {
+  background: linear-gradient(160deg, #f97316, var(--stage-d));
+}
+.mstone-E {
+  background: linear-gradient(160deg, #3b82f6, var(--stage-e));
+}
+.mstone-F {
+  background: linear-gradient(160deg, #ef4444, var(--stage-f));
+}
+.mstone-G {
+  background: linear-gradient(160deg, #64748b, var(--stage-g));
+}
