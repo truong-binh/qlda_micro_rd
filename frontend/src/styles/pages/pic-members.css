@@ -1,0 +1,59 @@
+/* ==========================================================================
+   TRANG QUẢN LÝ PIC — bảng danh bạ + phân phòng / trưởng phòng.
+   ========================================================================== */
+
+.pic-admin {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: var(--sp-5);
+  box-shadow: var(--shadow-sm);
+}
+
+.pic-admin-head {
+  margin-bottom: var(--sp-4);
+}
+
+.pic-admin-head h2 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-xl);
+}
+
+.pic-admin-head .hint {
+  display: block;
+  margin-left: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.pic-admin-head .hint code {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  color: var(--brand-ink);
+}
+
+.pic-admin-msg {
+  margin-top: var(--sp-2);
+  padding: 7px var(--sp-3);
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-line);
+  color: var(--ok-text);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  display: inline-block;
+  animation: fade-up var(--t-slow) both;
+}
+
+.pic-admin .node-table {
+  table-layout: auto;
+}
+
+.pic-admin .node-table td {
+  vertical-align: middle;
+}
