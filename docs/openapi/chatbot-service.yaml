@@ -1,0 +1,85 @@
+openapi: 3.0.3
+info:
+  title: Chatbot Service — Bot Lark & trợ lý AI
+  version: 1.0.0
+  description: |
+    Webhook bot Lark: nhận tin nhắn → trợ lý AI (Groq / Gemini / Anthropic) tra cứu & cập nhật tiến độ
+    bằng công cụ gọi API của project / workflow / identity-service; cấp OTP đăng nhập web qua Lark;
+    đồng bộ thành viên khi được thêm vào nhóm; nút đánh giá câu trả lời; góp ý.
+    Sở hữu `chatbot_db` (chat_history, chatbot_feedback, chatbot_suggestions).
+    Lark / LLM là phụ thuộc bên ngoài tuỳ chọn — chưa cấu hình thì bot không trả lời được
+    nhưng API góp ý vẫn hoạt động.
+servers:
+  - url: /
+    description: Gateway đang mở trang Swagger này (dùng cho "Try it out", chạy ở cổng nào cũng đúng)
+  - url: http://localhost:8080
+    description: API Gateway — cổng mặc định 8080
+  - url: http://chatbot-service:4005
+    description: Trong mạng Docker
+tags: [{ name: Feedback }, { name: Lark }, { name: System }]
+paths:
+  /api/feedback:
+    get:
+      tags: [Feedback]
+      summary: (Quản lý) Toàn bộ đánh giá câu trả lời + góp ý gửi qua bot
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  feedback: { type: array, items: { type: object } }
+                  suggestions: { type: array, items: { type: object } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/feedback/feedback/{id}:
+    delete:
+      tags: [Feedback]
+      summary: (Quản lý) Đánh dấu xử lý xong (xoá) 1 đánh giá
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: integer, minimum: 1 } }]
+      responses:
+        '200': { description: Đã xoá }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/feedback/suggestion/{id}:
+    delete:
+      tags: [Feedback]
+      summary: (Quản lý) Đánh dấu xử lý xong (xoá) 1 góp ý
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: integer, minimum: 1 } }]
+      responses:
+        '200': { description: Đã xoá }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/lark/webhook:
+    post:
+      tags: [Lark]
+      summary: Webhook sự kiện Lark (Lark gọi, không cần JWT; xác minh bằng LARK_VERIFY_TOKEN / LARK_ENCRYPT_KEY)
+      description: |
+        - `url_verification` → trả `{ challenge }`.
+        - `im.message.receive_v1` → trợ lý AI trả lời (xử lý nền, trả 200 ngay để Lark không gửi lại).
+        - `card.action.trigger` → đánh giá 👍/👎.
+        - `im.chat.member.user.added_v1` → đồng bộ thành viên sang identity-service.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '400': { description: Payload sai / không giải mã được }
+        '401': { description: Sai verify token }
+  /health:
+    get: { tags: [System], summary: Health (kèm trạng thái cấu hình Lark/LLM), responses: { '200': { description: UP }, '503': { description: DOWN } } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Error:
+      type: object
+      properties: { error: { type: string }, code: { type: string }, details: { type: object }, requestId: { type: string } }
+  responses:
+    Error: { description: Lỗi, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }

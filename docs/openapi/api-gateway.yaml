@@ -1,0 +1,57 @@
+openapi: 3.0.3
+info:
+  title: API Gateway
+  version: 1.0.0
+  description: |
+    Đầu mối duy nhất của frontend. Không chứa logic nghiệp vụ — chỉ:
+    - Định tuyến `/api/...` → service (bỏ tiền tố `/api`), xem bảng trong `gateway/src/routes.js`.
+    - Xác thực JWT (trừ `/api/auth/request-code|verify|verify-lark|guest` và `/api/lark/*`).
+    - Chính sách khách chỉ xem: role `guest` chỉ được `GET /api/projects/with-nodes`, `GET /api/auth/me`.
+    - Chặn mọi đường dẫn chứa `/internal` (404).
+    - Rate-limit đăng nhập: request-code 5/phút/IP, verify/elevate 10/phút/IP → 429.
+    - Timeout 15s (upload 60s) → 504 `UPSTREAM_TIMEOUT`; service không kết nối được → 503 `SERVICE_UNAVAILABLE`.
+    - Gắn/chuyển tiếp `X-Request-Id`.
+
+    | Tiền tố | Service |
+    |---|---|
+    | /api/auth, /api/pic-members | identity-service |
+    | /api/projects (trừ /api/projects/{id}/nodes) | project-service |
+    | /api/projects/{id}/nodes, /api/nodes, /api/workflow, /api/uploads | workflow-service |
+    | /api/reports, /api/reminders | report-service |
+    | /api/feedback, /api/lark | chatbot-service |
+servers:
+  - url: /
+    description: Gateway đang mở trang Swagger này (dùng cho "Try it out", chạy ở cổng nào cũng đúng)
+  - url: http://localhost:8080
+    description: API Gateway — cổng mặc định 8080
+tags: [{ name: Gateway }]
+paths:
+  /health:
+    get:
+      tags: [Gateway]
+      summary: Gateway còn sống
+      responses: { '200': { description: UP } }
+  /health/services:
+    get:
+      tags: [Gateway]
+      summary: Tình trạng toàn hệ thống (gọi /health từng service, timeout 2s mỗi service)
+      responses:
+        '200': { description: Tất cả UP }
+        '503':
+          description: Ít nhất 1 service DOWN (DEGRADED)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  gateway: { type: string }
+                  status: { type: string, enum: [UP, DEGRADED] }
+                  services: { type: array, items: { type: object, properties: { service: { type: string }, status: { type: string }, latencyMs: { type: integer }, error: { type: string } } } }
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        code: { type: string, enum: [UNAUTHORIZED, FORBIDDEN, ROUTE_NOT_FOUND, TOO_MANY_REQUESTS, UPSTREAM_TIMEOUT, SERVICE_UNAVAILABLE, INTERNAL_ERROR] }
+        requestId: { type: string }
