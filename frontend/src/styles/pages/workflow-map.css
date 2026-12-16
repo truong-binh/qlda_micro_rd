@@ -1,0 +1,109 @@
+/* ==========================================================================
+   TRANG SƠ ĐỒ BƯỚC — khung vẽ SVG dạng flowchart + chú giải màu giai đoạn.
+   ========================================================================== */
+
+.wf-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.wf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.wf-title h3 {
+  margin: 0 0 2px;
+  font-size: var(--fs-xl);
+  letter-spacing: -0.02em;
+}
+
+.wf-sub {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.wf-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-2);
+}
+
+.wf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-3);
+  justify-content: flex-end;
+  max-width: 640px;
+}
+
+.wf-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.wf-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  box-shadow: var(--shadow-xs);
+}
+
+.wf-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wf-zoom-val {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Nền lưới ô vuông mảnh -> nhìn ra ngay đây là "bản vẽ". */
+.wf-canvas {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background:
+    linear-gradient(rgba(46, 82, 102, 0.05) 1px, transparent 1px) 0 0 / 100% 24px,
+    linear-gradient(90deg, rgba(46, 82, 102, 0.05) 1px, transparent 1px) 0 0 / 24px 100%,
+    var(--surface);
+  max-height: calc(100vh - 190px);
+  box-shadow: var(--shadow-sm);
+}
+
+.wf-canvas svg {
+  display: block;
+}
+
+.wf-node-code {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wf-node-meta {
+  font-size: 10px;
+}
+
+.wf-node-name {
+  font-size: 11px;
+}
+
+.wf-node-after {
+  font-size: 9.5px;
+}
