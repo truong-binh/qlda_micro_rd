@@ -1,0 +1,216 @@
+openapi: 3.0.3
+info:
+  title: Project Service — Quản lý dự án
+  version: 1.0.0
+  description: |
+    CRUD dự án R&D (mã, tên, loại, nhóm sản phẩm, chủ dự án, ngày bắt đầu, trạng thái dự án).
+    Sở hữu database `project_db` (bảng projects). Các bước của dự án thuộc workflow-service.
+
+    **Saga có bù trừ** (project-service điều phối):
+    - Tạo / nhân bản dự án: ghi `projects` → gọi workflow-service khởi tạo/sao chép bước. Bước 2 lỗi
+      → xoá dự án vừa tạo (bù trừ) và trả 503/504 cho client.
+    - Xoá dự án: workflow-service xoá bước (trả về bản sao) → xoá `projects`. Bước 2 lỗi → khôi phục bước.
+    - `POST /api/projects` và `/copy` hỗ trợ header `Idempotency-Key` (gửi lại cùng key → trả kết quả cũ,
+      header `Idempotent-Replay: true`, không tạo trùng). Mã dự án là UNIQUE → trùng trả 409.
+servers:
+  - url: /
+    description: Gateway đang mở trang Swagger này (dùng cho "Try it out", chạy ở cổng nào cũng đúng)
+  - url: http://localhost:8080
+    description: API Gateway — cổng mặc định 8080
+  - url: http://project-service:4002
+    description: Trong mạng Docker (đường dẫn không có /api)
+tags: [{ name: Projects }, { name: Seed }, { name: Internal }, { name: System }]
+paths:
+  /api/projects:
+    get:
+      tags: [Projects]
+      summary: Danh sách dự án
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Project' } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Projects]
+      summary: (Quản lý) Tạo dự án + khởi tạo 27 bước quy trình (saga)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: header, name: Idempotency-Key, schema: { type: string, pattern: '^[\w-]{8,128}$' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectCreate' }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDetail' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { description: Trùng mã dự án / cùng Idempotency-Key đang xử lý, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { description: workflow-service không khả dụng — dự án đã được huỷ (bù trừ), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '504': { description: workflow-service quá chậm — dự án đã được huỷ (bù trừ), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/projects/with-nodes:
+    get:
+      tags: [Projects]
+      summary: Dự án kèm toàn bộ bước (màn hình tổng quan). Khách chỉ xem được phép gọi.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ProjectDetail' } } } } }
+        '503': { description: workflow-service không khả dụng, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/projects/{projectId}:
+    parameters: [{ in: path, name: projectId, required: true, schema: { type: integer, minimum: 1 } }]
+    get:
+      tags: [Projects]
+      summary: Chi tiết 1 dự án kèm các bước
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDetail' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [Projects]
+      summary: (Quản lý) Sửa thông tin dự án; đổi start_date sẽ tính lại ngày kế hoạch các bước
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectPatch' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Projects]
+      summary: (Quản lý) Xoá dự án + các bước (saga, có khôi phục nếu lỗi)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Đã xoá }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/projects/{projectId}/copy:
+    post:
+      tags: [Projects]
+      summary: (Quản lý) Nhân bản dự án (copy toàn bộ bước, PIC, ghi chú)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: projectId, required: true, schema: { type: integer } }
+        - { in: header, name: Idempotency-Key, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code, name], properties: { code: { type: string, maxLength: 50 }, name: { type: string, maxLength: 300 } } }
+      responses:
+        '201': { description: Đã nhân bản }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/projects/seed/from-payload:
+    post:
+      tags: [Seed]
+      summary: (Quản lý) Nhập hàng loạt dự án (upsert theo mã) kèm bước
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [projects], properties: { projects: { type: array, items: { type: object } } } }
+      responses:
+        '200': { description: 'Kết quả { total, succeeded, failed[] }' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/projects/seed/from-json:
+    post:
+      tags: [Seed]
+      summary: (Quản lý) Nhập dự án từ file JSON nằm trong SEED_JSON_DIR của server
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { fileName: { type: string } } }
+      responses:
+        '200': { description: Kết quả nhập }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /internal/projects:
+    get: { tags: [Internal], summary: Danh sách dự án, security: [{ internalToken: [] }], responses: { '200': { description: OK } } }
+  /internal/projects/with-nodes:
+    get: { tags: [Internal], summary: Dự án kèm bước (report/chatbot), security: [{ internalToken: [] }], responses: { '200': { description: OK } } }
+  /internal/projects/{projectId}:
+    get:
+      tags: [Internal]
+      summary: 1 dự án (không kèm bước)
+      security: [{ internalToken: [] }]
+      parameters: [{ in: path, name: projectId, required: true, schema: { type: integer } }]
+      responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/Error' } }
+  /internal/projects/{projectId}/detail:
+    get:
+      tags: [Internal]
+      summary: 1 dự án kèm bước
+      security: [{ internalToken: [] }]
+      parameters: [{ in: path, name: projectId, required: true, schema: { type: integer } }]
+      responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/Error' } }
+  /internal/maintenance/reconcile:
+    post:
+      tags: [Internal]
+      summary: Đối soát saga — xoá bước "mồ côi" (bước ở workflow-service mà dự án không còn tồn tại). Cũng chạy định kỳ theo RECONCILE_INTERVAL_MS.
+      security: [{ internalToken: [] }]
+      responses:
+        '200':
+          description: Kết quả đối soát
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checkedProjects: { type: integer }
+                  orphanProjects: { type: array, items: { type: integer } }
+                  removed: { type: array, items: { type: object, properties: { projectId: { type: integer }, deleted: { type: integer } } } }
+        '503': { $ref: '#/components/responses/Error' }
+  /health:
+    get: { tags: [System], summary: Health, responses: { '200': { description: UP }, '503': { description: DOWN } } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    internalToken: { type: apiKey, in: header, name: X-Internal-Token }
+  schemas:
+    Error:
+      type: object
+      properties: { error: { type: string }, code: { type: string }, details: { type: object }, requestId: { type: string } }
+    ProjectCreate:
+      type: object
+      required: [code, name, type, start_date]
+      properties:
+        code: { type: string, maxLength: 50, example: RD-2026-001 }
+        name: { type: string, maxLength: 300 }
+        type: { type: string, maxLength: 100, example: Sản phẩm mới }
+        category: { type: string, nullable: true }
+        product_group: { type: string, nullable: true }
+        owner: { type: string, nullable: true }
+        start_date: { type: string, format: date }
+        status: { type: string, enum: ['Đang hoạt động', 'Pending', 'Hoàn tất'] }
+    ProjectPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        code: { type: string }
+        name: { type: string }
+        type: { type: string }
+        category: { type: string, nullable: true }
+        product_group: { type: string, nullable: true }
+        owner: { type: string, nullable: true }
+        start_date: { type: string, format: date }
+        status: { type: string, enum: ['Đang hoạt động', 'Pending', 'Hoàn tất'] }
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectCreate'
+        - type: object
+          properties: { id: { type: integer }, created_at: { type: string }, updated_at: { type: string } }
+    ProjectDetail:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          properties:
+            nodes: { type: array, items: { type: object, description: 'Bước quy trình (xem workflow-service)' } }
+  responses:
+    Error: { description: Lỗi (400/401/403/404/409/...), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
