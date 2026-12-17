@@ -1,0 +1,69 @@
+# CẤU HÌNH KIỂM THỬ (ghép thêm vào docker-compose.yml):
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --build
+#
+# - fake-lark: TEST DOUBLE của Lark Open Platform (tests/fake-lark/server.js) — ghi lại tin
+#   nhắn để kiểm thử luồng nhắc việc / bot mà KHÔNG gửi tin thật.
+# - Rút ngắn timeout/retry giữa các service để test lỗi (service chậm/chết) chạy nhanh.
+# - Mở cổng fake-lark chỉ trên 127.0.0.1 để bộ test đọc tin nhắn đã ghi.
+
+x-lark-test-env: &lark-test-env
+  LARK_APP_ID: test-app-id
+  LARK_APP_SECRET: test-app-secret
+  LARK_BASE_URL: http://fake-lark:9999
+  SERVICE_TIMEOUT_MS: "2000"
+  SERVICE_RETRIES: "1"
+
+services:
+  fake-lark:
+    image: node:22-alpine
+    command: ["node", "/app/server.js"]
+    volumes:
+      - ./tests/fake-lark:/app:ro
+    ports:
+      - "127.0.0.1:${FAKE_LARK_PORT:-9999}:9999"
+    networks: [services]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9999/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  identity-service:
+    environment:
+      SERVICE_TIMEOUT_MS: "2000"
+      SERVICE_RETRIES: "1"
+
+  project-service:
+    environment:
+      SERVICE_TIMEOUT_MS: "2000"
+      SERVICE_RETRIES: "1"
+
+  workflow-service:
+    environment:
+      SERVICE_TIMEOUT_MS: "2000"
+      SERVICE_RETRIES: "1"
+      IDENTITY_LOOKUP_TIMEOUT_MS: "1000"
+
+  report-service:
+    environment:
+      <<: *lark-test-env
+      REMINDERS_ENABLED: "true"
+      # Chỉ chạy nhắc việc khi được gọi trong test (không để scheduler tự gửi theo giờ).
+      REMINDER_SCHEDULER_DISABLED: "true"
+      STEP_DONE_WATCHER_OPEN_IDS: ""
+    depends_on:
+      fake-lark: { condition: service_healthy }
+
+  chatbot-service:
+    environment:
+      <<: *lark-test-env
+      LARK_VERIFY_TOKEN: test-verify-token
+    depends_on:
+      fake-lark: { condition: service_healthy }
+
+  api-gateway:
+    environment:
+      GATEWAY_PROXY_TIMEOUT_MS: "8000"
+      # Bộ test đăng nhập nhiều lần từ cùng 1 IP -> nới giới hạn (giá trị thật: 5 và 10/phút).
+      OTP_REQUEST_LIMIT_PER_MINUTE: "60"
+      AUTH_RATE_LIMIT_PER_MINUTE: "120"
