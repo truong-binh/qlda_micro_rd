@@ -1,0 +1,186 @@
+/* ==========================================================================
+   TRANG HỆ THIẾT KẾ (/styleguide) — chỉ phục vụ việc tra cứu khi sửa CSS.
+   ========================================================================== */
+
+.sg-page {
+  max-width: 1100px;
+}
+
+.sg-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-4);
+  box-shadow: var(--shadow-sm);
+}
+
+.sg-section-title {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-md);
+  color: var(--n-800);
+}
+
+.sg-section-hint {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  line-height: 1.55;
+  max-width: 78ch;
+}
+
+.sg-section-title + .sg-swatches,
+.sg-section-title + .sg-row,
+.sg-section-title + .sg-boxes {
+  margin-top: var(--sp-4);
+}
+
+.sg-page code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
+  border-radius: var(--r-xs);
+  padding: 1px 6px;
+}
+
+/* ---------- Ô màu ---------- */
+.sg-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--sp-3);
+}
+
+.sg-swatch {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.sg-swatch-chip {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-xs);
+}
+
+.sg-swatch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sg-swatch-val {
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+}
+
+.sg-swatch-note {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+/* ---------- Giai đoạn ---------- */
+.sg-stages {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.sg-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: var(--r-sm);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  color: var(--n-800);
+}
+
+.sg-stage-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* ---------- Thang chữ / khoảng cách ---------- */
+.sg-type-row,
+.sg-space-row {
+  display: grid;
+  grid-template-columns: 96px 62px 1fr;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 6px 0;
+  border-top: 1px solid var(--border-hair);
+}
+
+.sg-type-row:first-child,
+.sg-space-row:first-child {
+  border-top: none;
+}
+
+.sg-space-bar {
+  height: 12px;
+  border-radius: var(--r-xs);
+  background: linear-gradient(90deg, var(--brand-400), var(--accent-400));
+}
+
+/* ---------- Hộp mẫu bo góc / bóng ---------- */
+.sg-boxes {
+  display: flex;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-4);
+}
+
+.sg-box {
+  display: grid;
+  place-items: center;
+  min-width: 132px;
+  height: 76px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+/* ---------- Hàng mẫu component ---------- */
+.sg-row {
+  display: flex;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.sg-input {
+  height: var(--control-h);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  min-width: 170px;
+}
+
+.sg-section .stat-row,
+.sg-section .report-card {
+  margin-bottom: 0;
+}
+
+.sg-section .help-text,
+.sg-section .login-info,
+.sg-section .login-error,
+.sg-section .computed-note {
+  margin-bottom: var(--sp-3);
+}
