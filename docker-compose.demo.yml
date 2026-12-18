@@ -1,0 +1,48 @@
+# CHẾ ĐỘ DEMO (báo cáo/thuyết trình): hệ thống đầy đủ + "Lark giả lập" có giao diện.
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+#   node scripts/seed-demo.js            # nạp dữ liệu demo qua API thật (gateway)
+#
+#   Web:            http://localhost:${FRONTEND_PORT}
+#   Lark giả lập:   http://localhost:${FAKE_LARK_PORT:-9999}   (xem tin bot/nhắc việc, đóng vai nhân viên nhắn bot)
+#
+# Lark giả lập = tests/fake-lark (test double): thay Lark Open Platform để demo OFFLINE, không cần tài khoản
+# Lark, không gửi tin cho người thật. Muốn dùng Lark thật: bỏ file này, điền LARK_* trong .env (xem docs/DEMO.md).
+
+x-lark-demo-env: &lark-demo-env
+  LARK_APP_ID: demo-app-id
+  LARK_APP_SECRET: demo-app-secret
+  LARK_BASE_URL: http://fake-lark:9999
+
+services:
+  fake-lark:
+    image: node:22-alpine
+    command: ["node", "/app/server.js"]
+    volumes:
+      - ./tests/fake-lark:/app:ro
+    environment:
+      GATEWAY_WEBHOOK_URL: http://api-gateway:8080/api/lark/webhook
+      LARK_VERIFY_TOKEN: demo-verify-token
+      LARK_REPORT_CHAT_ID: oc_demo_group
+    ports:
+      - "127.0.0.1:${FAKE_LARK_PORT:-9999}:9999"
+    networks: [services]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9999/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  report-service:
+    environment:
+      <<: *lark-demo-env
+      LARK_REPORT_CHAT_ID: oc_demo_group
+    depends_on:
+      fake-lark: { condition: service_healthy }
+
+  chatbot-service:
+    environment:
+      <<: *lark-demo-env
+      LARK_VERIFY_TOKEN: demo-verify-token
+    depends_on:
+      fake-lark: { condition: service_healthy }
