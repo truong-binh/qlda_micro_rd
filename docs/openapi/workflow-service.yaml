@@ -1,0 +1,196 @@
+openapi: 3.0.3
+info:
+  title: Workflow Service — Quy trình & các bước dự án
+  version: 1.0.0
+  description: |
+    Quy trình mẫu 27 bước (A1..G3), các bước của từng dự án, luật nghiệp vụ:
+    phụ thuộc (không cho 'Đã xong' khi bước trước chưa xong → 409), tự mở khoá bước kế tiếp,
+    mở lại bước → đưa bước sau về 'Chưa làm', đồng bộ bước song sinh (G2/G3), phân quyền theo
+    PIC / trưởng phòng / quản lý, ẩn ghi chú riêng tư giai đoạn B. Sở hữu `workflow_db`
+    (master_nodes, project_nodes). Sau khi sửa bước phát sự kiện `node.updated` (bất đồng bộ) cho
+    report-service để nhắc việc; report-service lỗi KHÔNG làm hỏng thao tác sửa bước.
+servers:
+  - url: /
+    description: Gateway đang mở trang Swagger này (dùng cho "Try it out", chạy ở cổng nào cũng đúng)
+  - url: http://localhost:8080
+    description: API Gateway — cổng mặc định 8080
+  - url: http://workflow-service:4003
+    description: Trong mạng Docker
+tags: [{ name: Workflow }, { name: Nodes }, { name: Uploads }, { name: Internal }, { name: System }]
+paths:
+  /api/workflow/template:
+    get:
+      tags: [Workflow]
+      summary: Quy trình mẫu (27 bước, phòng phụ trách, thời lượng mặc định, phụ thuộc)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { nodes: { type: array, items: { $ref: '#/components/schemas/TemplateNode' } }, statusOptions: { type: array, items: { type: string } } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/nodes:
+    get:
+      tags: [Nodes]
+      summary: Các bước của nhiều dự án (lọc theo quyền người xem)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: projectIds, required: true, schema: { type: string, example: '1,2,3' } }
+      responses:
+        '200': { description: 'Map { projectId: Node[] }' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/projects/{projectId}/nodes:
+    get:
+      tags: [Nodes]
+      summary: Các bước của 1 dự án
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: path, name: projectId, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Node' } } } } }
+  /api/projects/{projectId}/nodes/{nodeId}:
+    patch:
+      tags: [Nodes]
+      summary: Cập nhật 1 bước (trạng thái, PIC, thời lượng, ngày thực tế, ghi chú, đính kèm...)
+      description: |
+        Quyền: Quản lý sửa mọi trường; PIC của bước / trưởng phòng phụ trách sửa giới hạn; viewer/guest 403.
+        Trường không thuộc whitelist → 400.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: projectId, required: true, schema: { type: integer } }
+        - { in: path, name: nodeId, required: true, schema: { type: string, example: B5 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NodePatch' }
+      responses:
+        '200': { description: Bước sau khi cập nhật, content: { application/json: { schema: { $ref: '#/components/schemas/Node' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: Bước phụ thuộc chưa hoàn tất, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/uploads:
+    post:
+      tags: [Uploads]
+      summary: Upload file đính kèm (Cloudinary). 503 nếu chưa cấu hình Cloudinary.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema: { type: object, properties: { file: { type: string, format: binary } } }
+      responses:
+        '200': { description: '{ url, name, size, type }' }
+        '400': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /internal/workflow/template:
+    get: { tags: [Internal], summary: Quy trình mẫu, security: [{ internalToken: [] }], responses: { '200': { description: OK } } }
+  /internal/nodes:
+    get:
+      tags: [Internal]
+      summary: Bước của nhiều dự án (không lọc quyền)
+      security: [{ internalToken: [] }]
+      parameters: [{ in: query, name: projectIds, schema: { type: string } }]
+      responses: { '200': { description: OK } }
+  /internal/nodes/project-ids:
+    get:
+      tags: [Internal]
+      summary: Danh sách project_id đang có bước (dùng cho đối soát saga ở project-service)
+      security: [{ internalToken: [] }]
+      responses: { '200': { description: 'Mảng số nguyên', content: { application/json: { schema: { type: array, items: { type: integer } } } } } }
+  /internal/projects/{projectId}/nodes:
+    parameters: [{ in: path, name: projectId, required: true, schema: { type: integer } }]
+    get: { tags: [Internal], summary: Bước của 1 dự án, security: [{ internalToken: [] }], responses: { '200': { description: OK } } }
+    put:
+      tags: [Internal]
+      summary: Ghi đè/seed các bước (nhập hàng loạt)
+      security: [{ internalToken: [] }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [start_date], properties: { start_date: { type: string, format: date }, nodes: { type: array, items: { type: object } } } } } } }
+      responses: { '200': { description: OK } }
+    delete:
+      tags: [Internal]
+      summary: Xoá toàn bộ bước (saga xoá dự án) — trả về các dòng đã xoá để có thể khôi phục
+      security: [{ internalToken: [] }]
+      responses: { '200': { description: '{ deleted, rows }' } }
+  /internal/projects/{projectId}/nodes/init:
+    post:
+      tags: [Internal]
+      summary: Khởi tạo 27 bước theo quy trình mẫu (idempotent — gọi lại không tạo trùng)
+      security: [{ internalToken: [] }]
+      parameters: [{ in: path, name: projectId, required: true, schema: { type: integer } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [start_date], properties: { start_date: { type: string, format: date } } } } } }
+      responses: { '201': { description: 'Đã khởi tạo { created, existing } — gọi trùng/song song trả created=0' }, '400': { $ref: '#/components/responses/Error' } }
+  /internal/projects/{projectId}/nodes/copy:
+    post:
+      tags: [Internal]
+      summary: Sao chép bước từ dự án nguồn (idempotent)
+      security: [{ internalToken: [] }]
+      parameters: [{ in: path, name: projectId, required: true, schema: { type: integer } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sourceProjectId], properties: { sourceProjectId: { type: integer } } } } } }
+      responses: { '201': { description: Đã sao chép }, '404': { $ref: '#/components/responses/Error' } }
+  /internal/projects/{projectId}/nodes/restore:
+    post:
+      tags: [Internal]
+      summary: Bù trừ — khôi phục các bước đã xoá
+      security: [{ internalToken: [] }]
+      parameters: [{ in: path, name: projectId, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { rows: { type: array, items: { type: object } } } } } } }
+      responses: { '200': { description: Đã khôi phục } }
+  /internal/projects/{projectId}/nodes/{nodeId}:
+    parameters:
+      - { in: path, name: projectId, required: true, schema: { type: integer } }
+      - { in: path, name: nodeId, required: true, schema: { type: string } }
+    get: { tags: [Internal], summary: 1 bước, security: [{ internalToken: [] }], responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/Error' } } }
+    patch:
+      tags: [Internal]
+      summary: Sửa bước từ nguồn tin cậy (chatbot đã tự kiểm quyền); vẫn áp luật phụ thuộc + mở khoá + sự kiện
+      security: [{ internalToken: [] }]
+      parameters: [{ in: header, name: X-Change-Source, schema: { type: string, example: chatbot } }]
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/NodePatch' } } } }
+      responses: { '200': { description: '{ node, payload, started, reverted, noop }' }, '409': { $ref: '#/components/responses/Error' } }
+  /health:
+    get: { tags: [System], summary: Health, responses: { '200': { description: UP }, '503': { description: DOWN } } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    internalToken: { type: apiKey, in: header, name: X-Internal-Token }
+  schemas:
+    Error:
+      type: object
+      properties: { error: { type: string }, code: { type: string }, details: { type: object }, requestId: { type: string } }
+    TemplateNode:
+      type: object
+      properties:
+        code: { type: string, example: A1 }
+        stage: { type: string }
+        name: { type: string }
+        dept: { type: string }
+        defaultDuration: { type: integer }
+        defaultAfter: { type: array, items: { type: string } }
+    Node:
+      type: object
+      properties:
+        id: { type: integer }
+        project_id: { type: integer }
+        node_id: { type: string }
+        name: { type: string }
+        status: { type: string, enum: ['Chưa làm', 'Đang làm', 'Đã xong', 'Tạm dừng', 'Bỏ qua'] }
+        pic: { type: array, items: { type: string } }
+        duration: { type: integer, minimum: 0 }
+        actual_date: { type: string, format: date, nullable: true }
+        planned_date: { type: string, format: date, nullable: true }
+        notes: { type: string, nullable: true }
+        dept: { type: string, nullable: true }
+        after: { type: array, items: { type: string } }
+        attachments: { type: array, items: { type: object }, nullable: true }
+    NodePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: ['Chưa làm', 'Đang làm', 'Đã xong', 'Tạm dừng', 'Bỏ qua'] }
+        pic: { oneOf: [{ type: string }, { type: array, items: { type: string } }] }
+        duration: { type: integer, minimum: 0 }
+        actual_date: { type: string, format: date, nullable: true }
+        notes: { type: string, nullable: true }
+        dept: { type: string, nullable: true }
+        after: { type: array, items: { type: string } }
+        attachments: { type: array, items: { type: object } }
+  responses:
+    Error: { description: Lỗi, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
