@@ -1,5 +1,27 @@
 # Changelog (kỹ thuật)
 
+## [1.1.0] — 2026-12-18 — Chế độ demo & thương hiệu demo
+
+### Demo
+- `docker-compose.demo.yml`: chạy kèm **Lark giả lập** (`tests/fake-lark`) — giao diện chat tại cổng 9999, mô phỏng tin nhắn,
+  menu Góp ý, bấm nút thẻ, thêm thành viên vào nhóm; report/chatbot gửi tin tới Lark giả lập thay vì Lark thật.
+- `scripts/seed-demo.js`: nạp 7 dự án demo qua gateway (đăng nhập, tạo dự án, cập nhật từng bước như người dùng thật);
+  ngày thực tế tính bằng `shared/src/datePlanner.js` để khớp hạn hiển thị; in trạng thái thật từ `/api/reports/summary`.
+- `docs/DEMO.md`: kịch bản trình diễn (đã diễn tập), dữ liệu, tài khoản, chịu lỗi, Lark thật (tuỳ chọn).
+- Danh bạ mẫu thêm trưởng phòng Pháp chế và Sale (`identity.seed.sql`).
+
+### Thương hiệu cấu hình được
+- Frontend: `src/brand.ts` (tên công ty/hệ thống/bot, tiêu đề), logo `src/assets/brand-logo.svg`, favicon
+  `public/brand-favicon.svg`, bảng màu `--brand-*` (tông hồng mận). Ngành hàng mặc định đổi sang mỹ phẩm làm đẹp.
+- Backend: biến `APP_NAME`, `COMPANY_NAME` cho tin nhắn Lark (nhắc việc, mã đăng nhập, tin gửi hộ), email OTP, lời nhắc trợ lý AI.
+- Sửa: link trong tin nhắn Lark/email trước đây **cố định URL production** của hệ thống gốc → dùng `APP_URL`.
+
+### Swagger
+- Mỗi service có trang Swagger riêng `/api-docs/<service>/` (mỗi trang một `swagger-ui-init.js` riêng qua `serveFiles`);
+  trang chung `/api-docs` giữ nguyên. Test GW-U13.
+- Sửa: `servers` trong 6 file OpenAPI cố định `http://localhost:8080` → "Try it out" gọi nhầm cổng khi gateway chạy cổng khác.
+  Thêm server `/` lên đầu (gateway đang mở trang).
+
 ## [1.0.0] — 2026-12-18 — Chuyển monolith `ozovn_feelex` sang microservices
 
 ### Kiến trúc
