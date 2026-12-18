@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="F-01 workflow-service DỪNG: gateway 503 nhanh; project-service suy giảm có kiểm soát; saga tạo dự án bù trừ; khôi phục sau khi bật lại" time="6.453361" classname="test"/>
+	<testcase name="F-02 workflow-service TREO (pause): timeout có giới hạn -> 504; sau khi hết treo, đối soát dọn bước mồ côi" time="20.397711" classname="test"/>
+	<!-- đối soát: {"checkedProjects":57,"orphanProjects":[74],"removed":[{"projectId":74,"deleted":27}]} -->
+	<testcase name="F-03 report-service DỪNG: sửa bước vẫn thành công (sự kiện bất đồng bộ); báo cáo 503; bật lại -> nhận sự kiện mới" time="5.237091" classname="test"/>
+	<testcase name="F-04 identity-service DỪNG: phiên đăng nhập cũ vẫn dùng được (JWT xác thực cục bộ); đăng nhập mới 503; bước nhánh B ẩn ghi chú (fail-closed)" time="5.800102" classname="test"/>
+	<testcase name="F-05 project-service DỪNG: báo cáo (phụ thuộc project) 503; quy trình mẫu (workflow) vẫn chạy; khôi phục" time="5.997134" classname="test"/>
+	<testcase name="F-06 DATABASE của project-service mất (dừng PostgREST): health DOWN, API trả 503 DB_UNAVAILABLE không lộ chi tiết; khôi phục" time="4.066598" classname="test"/>
+	<testcase name="F-07 Lark (bên ngoài) LỖI / CHẬM: sửa bước vẫn nhanh &amp; thành công; report-service ghi log lỗi, không sập" time="0.673446" classname="test"/>
+	<testcase name="F-08 CRASH tiến trình project-service -> Docker tự khởi động lại (restart: unless-stopped); trong lúc chết gateway trả 503" time="1.824244" classname="test"/>
+	<!-- trước: project-service About a minute ago | trong lúc crash: HTTP 503 -->
+	<testcase name="F-09 Ghi đồng thời: 5 yêu cầu tạo cùng mã dự án cùng lúc -> đúng 1 thành công (201), còn lại 409" time="0.256723" classname="test"/>
+	<testcase name="F-10 Idempotency đồng thời: 2 yêu cầu cùng Idempotency-Key gửi cùng lúc -> 1 dự án duy nhất" time="1.035671" classname="test"/>
+	<!-- tests 10 -->
+	<!-- suites 0 -->
+	<!-- pass 10 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 54412.0889 -->
+</testsuites>

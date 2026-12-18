@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="A-GW-01 /health và /health/services: gateway + 5 service UP, mỗi service có database OK" time="2.207026" classname="test"/>
+	<testcase name="A-GW-02 route không tồn tại -> 404 JSON; /internal bị chặn từ bên ngoài" time="0.030672" classname="test"/>
+	<testcase name="A-GW-03 X-Request-Id được trả lại cho client (truy vết xuyên service)" time="0.021949" classname="test"/>
+	<testcase name="A-ID-01 request-code: email sai định dạng / thiếu -> 400" time="0.039506" classname="test"/>
+	<testcase name="A-ID-02 verify: mã OTP sai -> 400 &amp;quot;Mã không đúng&amp;quot;; thiếu mã -> 400" time="0.073621" classname="test"/>
+	<testcase name="A-ID-03 verify-lark: mã bot không tồn tại -> 400; mã sai định dạng -> 400" time="0.022641" classname="test"/>
+	<testcase name="A-ID-04 đăng nhập OTP: PIC trong danh bạ -> role PIC; email ngoài danh bạ -> viewer" time="0.026752" classname="test"/>
+	<testcase name="A-ID-05 khách chỉ xem: token role guest; nâng quyền bị cấm" time="0.030182" classname="test"/>
+	<testcase name="A-ID-06 nâng quyền: sai mã -> 403; đúng mã -> role manager" time="0.036184" classname="test"/>
+	<testcase name="A-ID-07 danh bạ PIC: PIC xem được; khách bị cấm" time="0.041954" classname="test"/>
+	<testcase name="A-ID-08 sửa danh bạ PIC: chỉ Quản lý; thiếu tên -> 400; xoá người không tồn tại -> 404" time="0.107630" classname="test"/>
+	<testcase name="A-PJ-01 tạo dự án: thiếu trường / ngày sai / trạng thái sai -> 400" time="0.100704" classname="test"/>
+	<testcase name="A-PJ-02 tạo dự án: PIC / viewer không có quyền -> 403" time="0.057727" classname="test"/>
+	<testcase name="A-PJ-03 tạo dự án hợp lệ -> 201; xem chi tiết có 27 bước; trùng mã -> 409" time="0.156944" classname="test"/>
+	<testcase name="A-PJ-04 id dự án sai kiểu -> 400; không tồn tại -> 404" time="0.031766" classname="test"/>
+	<testcase name="A-PJ-05 sửa dự án: trường ngoài whitelist -> 400; trạng thái hợp lệ -> 200; PIC -> 403" time="0.108788" classname="test"/>
+	<testcase name="A-PJ-06 danh sách dự án &amp; with-nodes: khách chỉ được xem with-nodes" time="0.053964" classname="test"/>
+	<testcase name="A-PJ-07 xoá dự án -> 200, xem lại -> 404; xoá lần 2 -> 404" time="0.099046" classname="test"/>
+	<testcase name="A-PJ-08 nhập dự án hàng loạt: body sai -> 400" time="0.008360" classname="test"/>
+	<testcase name="A-WF-01 quy trình mẫu: 27 bước A1..G3 kèm phòng, thời lượng, phụ thuộc" time="0.013629" classname="test"/>
+	<testcase name="A-WF-02 lấy bước nhiều dự án: projectIds sai -> 400; danh sách rỗng -> {}" time="0.063768" classname="test"/>
+	<testcase name="A-WF-03 sửa bước: trạng thái sai / trường lạ -> 400; bước không tồn tại -> 404; viewer -> 403" time="0.200363" classname="test"/>
+	<testcase name="A-WF-04 upload khi CHƯA cấu hình Cloudinary -> 503 rõ ràng (không treo, không 500)" time="0.062089" classname="test"/>
+	<testcase name="A-RP-01 báo cáo tiến độ: 200 với counts + danh sách quá hạn/đến hạn/sắp đến hạn" time="0.056582" classname="test"/>
+	<testcase name="A-RP-02 thống kê dự án: lọc trạng thái hợp lệ -> 200; trạng thái sai -> 400" time="0.047390" classname="test"/>
+	<testcase name="A-RP-03 chạy nhắc việc (dryRun): chỉ Quản lý; PIC -> 403" time="0.054116" classname="test"/>
+	<testcase name="A-RP-04 lịch sử thông báo: limit/kind sai -> 400; hợp lệ -> 200" time="0.056800" classname="test"/>
+	<testcase name="A-CB-01 góp ý/feedback: Quản lý xem được; PIC -> 403" time="0.044334" classname="test"/>
+	<testcase name="A-CB-02 xoá feedback/góp ý: id sai -> 400; không tồn tại -> 404" time="0.043933" classname="test"/>
+	<testcase name="A-CB-03 webhook Lark: url_verification đúng token -> challenge; sai token -> 401; payload mã hoá hỏng -> 400" time="0.048495" classname="test"/>
+	<testcase name="A-IN-01 API nội bộ: thiếu/sai X-Internal-Token -> 401; đúng token -> 200" time="2.268249" classname="test"/>
+	<testcase name="A-IN-02 sự kiện nội bộ sai định dạng -> 400; đúng -> 202 Accepted" time="0.976443" classname="test"/>
+	<!-- tests 32 -->
+	<!-- suites 0 -->
+	<!-- pass 32 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 7867.7784 -->
+</testsuites>

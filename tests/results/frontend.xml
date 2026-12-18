@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="FE-01 nginx phục vụ trang chủ (index.html) của ứng dụng React" time="0.235567" classname="test"/>
+	<testcase name="FE-07 header bảo mật: không lộ phiên bản nginx, có nosniff / chống nhúng iframe lạ" time="0.007953" classname="test"/>
+	<testcase name="FE-02 SPA fallback: tải thẳng đường dẫn con (/projects/1, /login) vẫn trả index.html" time="0.020321" classname="test"/>
+	<testcase name="FE-03 bundle trỏ tới API GATEWAY, không gọi trực tiếp microservice hay backend cũ" time="0.004286" classname="test"/>
+	<testcase name="FE-04 CORS: origin của frontend được gateway cho phép (preflight PATCH + Authorization)" time="0.017188" classname="test"/>
+	<testcase name="FE-05 CORS: origin lạ KHÔNG được cấp quyền đọc phản hồi" time="0.009325" classname="test"/>
+	<testcase name="FE-06 Swagger UI của gateway liệt kê tài liệu OpenAPI của 5 service + gateway" time="0.109944" classname="test"/>
+	<!-- tests 7 -->
+	<!-- suites 0 -->
+	<!-- pass 7 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 659.9663 -->
+</testsuites>

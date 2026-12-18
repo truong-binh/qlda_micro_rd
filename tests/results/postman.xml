@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="QLDA R&amp;D OZOVN/FEELEX — Microservices (qua API Gateway)" tests="33" time="1.189">
+  <testsuite name="01 Identity — Đăng nhập &amp; phân quyền / Xác thực OTP -> JWT (PIC)" id="60e83497-3912-4051-8252-db3e5c952115" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.132">
+    <testcase name="HTTP 200" time="0.132" classname="01IdentityDangNhpAmpPhanQuynXacThcOtpJwtPic"/>
+    <testcase name="Vai trò PIC" time="0.132" classname="01IdentityDangNhpAmpPhanQuynXacThcOtpJwtPic"/>
+  </testsuite>
+  <testsuite name="01 Identity — Đăng nhập &amp; phân quyền / Thông tin phiên (me)" id="5f0b26a4-05f2-48e6-8deb-361a607b8561" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.019">
+    <testcase name="HTTP 200" time="0.019" classname="01IdentityDangNhpAmpPhanQuynThongTinPhienMe"/>
+    <testcase name="Có picName" time="0.019" classname="01IdentityDangNhpAmpPhanQuynThongTinPhienMe"/>
+  </testsuite>
+  <testsuite name="01 Identity — Đăng nhập &amp; phân quyền / Nâng quyền Quản lý — SAI mã -> 403" id="bef6f4e7-8bda-4863-b8c7-1676f63b3f34" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="HTTP 403" time="0.015" classname="01IdentityDangNhpAmpPhanQuynNangQuynQunLySaiMa403"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.015" classname="01IdentityDangNhpAmpPhanQuynNangQuynQunLySaiMa403"/>
+  </testsuite>
+  <testsuite name="01 Identity — Đăng nhập &amp; phân quyền / Nâng quyền Quản lý — đúng mã" id="ac1b494e-4d12-4a79-96c3-1f015646cf14" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="HTTP 200" time="0.015" classname="01IdentityDangNhpAmpPhanQuynNangQuynQunLyDungMa"/>
+    <testcase name="role = manager" time="0.015" classname="01IdentityDangNhpAmpPhanQuynNangQuynQunLyDungMa"/>
+  </testsuite>
+  <testsuite name="01 Identity — Đăng nhập &amp; phân quyền / Khách chỉ xem (guest)" id="0f06e3bc-c925-4c24-afeb-dc2db90f8f89" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.005">
+    <testcase name="HTTP 200" time="0.005" classname="01IdentityDangNhpAmpPhanQuynKhachChXemGuest"/>
+  </testsuite>
+  <testsuite name="01 Identity — Đăng nhập &amp; phân quyền / Danh bạ PIC" id="bc2c8b1b-a7b3-496e-9eca-8c4377526dee" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.011">
+    <testcase name="HTTP 200" time="0.011" classname="01IdentityDangNhpAmpPhanQuynDanhBPic"/>
+  </testsuite>
+  <testsuite name="01 Identity — Đăng nhập &amp; phân quyền / Gửi OTP — email sai định dạng -> 400" id="9930576d-8a4d-41b0-adbf-797fef15a8bb" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="HTTP 400" time="0.006" classname="01IdentityDangNhpAmpPhanQuynGiOtpEmailSaiDnhDng400"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.006" classname="01IdentityDangNhpAmpPhanQuynGiOtpEmailSaiDnhDng400"/>
+  </testsuite>
+  <testsuite name="02 Project — Dự án (saga với workflow) / Tạo dự án (Quản lý) — 201 + Idempotency-Key" id="8c70c7d1-8ca9-46ad-8abc-4fd8920f7032" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.060">
+    <testcase name="HTTP 201" time="0.060" classname="02ProjectDAnSagaViWorkflowToDAnQunLy201IdempotencyKey"/>
+  </testsuite>
+  <testsuite name="02 Project — Dự án (saga với workflow) / Tạo lại cùng Idempotency-Key -> phát lại, không tạo trùng" id="325b9c81-bccd-44be-b8a3-f90df8198456" timestamp="2026-12-18T12:31:06.760Z" tests="3" failures="0" errors="0" time="0.007">
+    <testcase name="HTTP 201" time="0.007" classname="02ProjectDAnSagaViWorkflowToLiCungIdempotencyKeyPhatLiKhongToTrung"/>
+    <testcase name="Idempotent-Replay" time="0.007" classname="02ProjectDAnSagaViWorkflowToLiCungIdempotencyKeyPhatLiKhongToTrung"/>
+    <testcase name="Cùng id" time="0.007" classname="02ProjectDAnSagaViWorkflowToLiCungIdempotencyKeyPhatLiKhongToTrung"/>
+  </testsuite>
+  <testsuite name="02 Project — Dự án (saga với workflow) / Tạo trùng mã (không key) -> 409" id="f15a9ad5-1228-4194-9879-26dc0fddb741" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="HTTP 409" time="0.011" classname="02ProjectDAnSagaViWorkflowToTrungMaKhongKey409"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.011" classname="02ProjectDAnSagaViWorkflowToTrungMaKhongKey409"/>
+  </testsuite>
+  <testsuite name="02 Project — Dự án (saga với workflow) / Tạo dự án thiếu trường -> 400" id="ff9ca5ff-ef24-453c-821d-d0c5ee535856" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="HTTP 400" time="0.005" classname="02ProjectDAnSagaViWorkflowToDAnThiuTrng400"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.005" classname="02ProjectDAnSagaViWorkflowToDAnThiuTrng400"/>
+  </testsuite>
+  <testsuite name="02 Project — Dự án (saga với workflow) / Tạo dự án bằng quyền PIC -> 403" id="ed11fe48-ba2a-4539-a6b0-23541bdb6395" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.018">
+    <testcase name="HTTP 403" time="0.018" classname="02ProjectDAnSagaViWorkflowToDAnBngQuynPic403"/>
+  </testsuite>
+  <testsuite name="02 Project — Dự án (saga với workflow) / Chi tiết dự án (27 bước từ workflow-service)" id="8eabfd62-b7c2-4c1f-8a90-5bc28ad1626c" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.084">
+    <testcase name="HTTP 200" time="0.084" classname="02ProjectDAnSagaViWorkflowChiTitDAn27BcTWorkflowService"/>
+    <testcase name="27 bước" time="0.084" classname="02ProjectDAnSagaViWorkflowChiTitDAn27BcTWorkflowService"/>
+  </testsuite>
+  <testsuite name="02 Project — Dự án (saga với workflow) / Danh sách dự án kèm bước (khách xem được)" id="5dbc06c0-22bc-4f2a-b3e9-078217f210cb" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.134">
+    <testcase name="HTTP 200" time="0.134" classname="02ProjectDAnSagaViWorkflowDanhSachDAnKemBcKhachXemDc"/>
+  </testsuite>
+  <testsuite name="02 Project — Dự án (saga với workflow) / Khách gọi API bị cấm -> 403" id="efcf30b6-6f45-4875-9f78-518fb7ea86b9" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="HTTP 403" time="0.004" classname="02ProjectDAnSagaViWorkflowKhachGiApiBCm403"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.004" classname="02ProjectDAnSagaViWorkflowKhachGiApiBCm403"/>
+  </testsuite>
+  <testsuite name="02 Project — Dự án (saga với workflow) / Sửa trạng thái dự án" id="256207d7-64bd-421e-af5c-0ddcab502ed5" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.019">
+    <testcase name="HTTP 200" time="0.019" classname="02ProjectDAnSagaViWorkflowSaTrngThaiDAn"/>
+  </testsuite>
+  <testsuite name="02 Project — Dự án (saga với workflow) / Dự án không tồn tại -> 404" id="a673cf0f-9e2f-437a-b14a-aacc3a1faa3e" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="HTTP 404" time="0.011" classname="02ProjectDAnSagaViWorkflowDAnKhongTnTi404"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.011" classname="02ProjectDAnSagaViWorkflowDAnKhongTnTi404"/>
+  </testsuite>
+  <testsuite name="03 Workflow — Quy trình &amp; bước / Quy trình mẫu 27 bước" id="47ca6f8d-6f68-496d-8bc2-3a82ca853661" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="HTTP 200" time="0.010" classname="03WorkflowQuyTrinhAmpBcQuyTrinhMu27Bc"/>
+    <testcase name="27 bước" time="0.010" classname="03WorkflowQuyTrinhAmpBcQuyTrinhMu27Bc"/>
+  </testsuite>
+  <testsuite name="03 Workflow — Quy trình &amp; bước / Hoàn tất bước khi bước trước chưa xong -> 409" id="0acddf78-bd27-4ecc-8555-d0834905409c" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.013">
+    <testcase name="HTTP 409" time="0.013" classname="03WorkflowQuyTrinhAmpBcHoanTtBcKhiBcTrcChaXong409"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.013" classname="03WorkflowQuyTrinhAmpBcHoanTtBcKhiBcTrcChaXong409"/>
+  </testsuite>
+  <testsuite name="03 Workflow — Quy trình &amp; bước / Hoàn tất A1 -> tự điền ngày, mở khoá B0" id="179121ec-adb3-43bc-8b0f-fcd0b7980cb8" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.029">
+    <testcase name="HTTP 200" time="0.029" classname="03WorkflowQuyTrinhAmpBcHoanTtA1TDinNgayMKhoaB0"/>
+    <testcase name="Có ngày thực tế" time="0.029" classname="03WorkflowQuyTrinhAmpBcHoanTtA1TDinNgayMKhoaB0"/>
+  </testsuite>
+  <testsuite name="03 Workflow — Quy trình &amp; bước / Sửa trường không cho phép -> 400" id="8f0dad94-dbde-4289-a088-37689748afeb" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="HTTP 400" time="0.008" classname="03WorkflowQuyTrinhAmpBcSaTrngKhongChoPhep400"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.008" classname="03WorkflowQuyTrinhAmpBcSaTrngKhongChoPhep400"/>
+  </testsuite>
+  <testsuite name="03 Workflow — Quy trình &amp; bước / Bước của nhiều dự án" id="e6060eb3-a97d-4795-9232-840f6a1616fa" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.029">
+    <testcase name="HTTP 200" time="0.029" classname="03WorkflowQuyTrinhAmpBcBcCaNhiuDAn"/>
+  </testsuite>
+  <testsuite name="04 Report — Báo cáo &amp; nhắc việc / Báo cáo tiến độ" id="78ac0112-2b83-4388-bf19-499e0e925066" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.115">
+    <testcase name="HTTP 200" time="0.115" classname="04ReportBaoCaoAmpNhcVicBaoCaoTinD"/>
+  </testsuite>
+  <testsuite name="04 Report — Báo cáo &amp; nhắc việc / Thống kê dự án" id="f5861621-9b02-43a8-a9d4-5b159d83a4fc" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.107">
+    <testcase name="HTTP 200" time="0.107" classname="04ReportBaoCaoAmpNhcVicThngKeDAn"/>
+  </testsuite>
+  <testsuite name="04 Report — Báo cáo &amp; nhắc việc / Thống kê — trạng thái sai -> 400" id="1c91f0f9-0685-41b2-b750-51253fb1649b" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.017">
+    <testcase name="HTTP 400" time="0.017" classname="04ReportBaoCaoAmpNhcVicThngKeTrngThaiSai400"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.017" classname="04ReportBaoCaoAmpNhcVicThngKeTrngThaiSai400"/>
+  </testsuite>
+  <testsuite name="04 Report — Báo cáo &amp; nhắc việc / Chạy thử nhắc việc (dryRun, Quản lý)" id="0cdcd8db-d708-4c74-9d63-b95643adfdf0" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.149">
+    <testcase name="HTTP 200" time="0.149" classname="04ReportBaoCaoAmpNhcVicChyThNhcVicDryRunQunLy"/>
+  </testsuite>
+  <testsuite name="04 Report — Báo cáo &amp; nhắc việc / Lịch sử thông báo (Quản lý)" id="42420051-e253-4ca6-99fe-904c9b2e26b3" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.013">
+    <testcase name="HTTP 200" time="0.013" classname="04ReportBaoCaoAmpNhcVicLchSThongBaoQunLy"/>
+  </testsuite>
+  <testsuite name="05 Chatbot — Góp ý &amp; webhook Lark / Góp ý &amp; đánh giá (Quản lý)" id="4cd8da94-30a8-4eab-84e4-4a523cc8136d" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.019">
+    <testcase name="HTTP 200" time="0.019" classname="05ChatbotGopYAmpWebhookLarkGopYAmpDanhGiaQunLy"/>
+  </testsuite>
+  <testsuite name="05 Chatbot — Góp ý &amp; webhook Lark / Xoá góp ý không tồn tại -> 404" id="c482ba11-a31a-4ed8-a6d3-f51101e52003" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.025">
+    <testcase name="HTTP 404" time="0.025" classname="05ChatbotGopYAmpWebhookLarkXoaGopYKhongTnTi404"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.025" classname="05ChatbotGopYAmpWebhookLarkXoaGopYKhongTnTi404"/>
+  </testsuite>
+  <testsuite name="06 Gateway — Hệ thống / Health toàn hệ thống" id="dd2ebac7-6fb6-4512-a872-e02bffab30d0" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.030">
+    <testcase name="HTTP 200" time="0.030" classname="06GatewayHThngHealthToanHThng"/>
+    <testcase name="5 service UP" time="0.030" classname="06GatewayHThngHealthToanHThng"/>
+  </testsuite>
+  <testsuite name="06 Gateway — Hệ thống / Không có token -> 401" id="7d3b5cb3-e26b-4c97-b253-b4a131763872" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="HTTP 401" time="0.007" classname="06GatewayHThngKhongCoToken401"/>
+    <testcase name="Lỗi có định dạng thống nhất { error, code, requestId }" time="0.007" classname="06GatewayHThngKhongCoToken401"/>
+  </testsuite>
+  <testsuite name="06 Gateway — Hệ thống / API nội bộ bị chặn -> 404" id="7b4ee4bc-75f1-4ca5-9485-17e0e85e8a66" timestamp="2026-12-18T12:31:06.760Z" tests="1" failures="0" errors="0" time="0.006">
+    <testcase name="HTTP 404" time="0.006" classname="06GatewayHThngApiNiBBChn404"/>
+  </testsuite>
+  <testsuite name="06 Gateway — Hệ thống / Xoá dự án (saga) — dọn dữ liệu" id="5e72eeda-59d3-46a3-9c09-f2ba41bb10b8" timestamp="2026-12-18T12:31:06.760Z" tests="2" failures="0" errors="0" time="0.056">
+    <testcase name="HTTP 200" time="0.056" classname="06GatewayHThngXoaDAnSagaDnDLiu"/>
+    <testcase name="Xoá 27 bước" time="0.056" classname="06GatewayHThngXoaDAnSagaDnDLiu"/>
+  </testsuite>
+</testsuites>

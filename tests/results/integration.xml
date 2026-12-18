@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="I-01 Tạo dự án: gateway -> project-service (ghi projects) -> workflow-service (khởi tạo 27 bước, ngày dự kiến, PIC mặc định)" time="2.466338" classname="test"/>
+	<testcase name="I-02 Sự kiện project.created: project-service -> report-service (bất đồng bộ) -> identity-service (danh bạ) -> Lark: báo trưởng phòng việc mới" time="1.061045" classname="test"/>
+	<testcase name="I-03 CHỐNG GỬI TRÙNG: nhận lại sự kiện project.created lần 2 -> không gửi thêm tin (sent_reminders UNIQUE)" time="1.511248" classname="test"/>
+	<testcase name="I-04 Hoàn tất bước: workflow-service áp luật -> mở khoá bước kế tiếp; phát node.updated -> report-service báo Lark" time="1.007900" classname="test"/>
+	<testcase name="I-05 Luật phụ thuộc: không cho &amp;quot;Đã xong&amp;quot; khi bước trước chưa xong -> 409; dữ liệu không đổi" time="0.148504" classname="test"/>
+	<testcase name="I-06 Mở lại bước đã xong: các bước sau quay về &amp;quot;Chưa làm&amp;quot; (revert cascade), xoá ngày thực tế" time="0.242617" classname="test"/>
+	<testcase name="I-07 Phân quyền theo danh bạ (identity) khi sửa bước (workflow): PIC sửa bước của mình; PIC phòng khác -> 403" time="0.099125" classname="test"/>
+	<testcase name="I-08 Giao PIC mới: workflow-service phát sự kiện picChanged -> report-service DM đúng người qua Lark" time="0.754497" classname="test"/>
+	<testcase name="I-09 Đổi ngày bắt đầu (project-service): baseline planned_date giữ nguyên như hệ thống gốc; hạn tính động -> báo cáo (report-service) đổi theo" time="0.228322" classname="test"/>
+	<testcase name="I-10 Nhân bản dự án: project-service tạo dự án mới -> workflow-service sao chép bước (PIC, ghi chú, trạng thái)" time="0.139985" classname="test"/>
+	<testcase name="I-11 Xoá dự án (saga): workflow-service xoá bước -> project-service xoá dự án; không còn dữ liệu mồ côi" time="0.540323" classname="test"/>
+	<testcase name="I-12 Idempotency-Key: gửi lại cùng yêu cầu tạo dự án -> chỉ 1 dự án, lần 2 là bản phát lại" time="0.070153" classname="test"/>
+	<testcase name="I-13 Báo cáo &amp; thống kê (report-service) đọc dữ liệu thật từ project-service + workflow-service" time="0.134153" classname="test"/>
+	<testcase name="I-14 Khách chỉ xem: with-nodes (project + workflow) trả bảng Ngày hàng về, ẩn ghi chú nhánh B" time="0.123157" classname="test"/>
+	<testcase name="I-15 Đăng nhập qua bot Lark: webhook -> chatbot-service -> identity-service cấp OTP -> Lark DM -> web đăng nhập bằng mã" time="0.416588" classname="test"/>
+	<testcase name="I-16 Thành viên mới vào nhóm Lark: chatbot-service đọc Lark -> identity-service lưu danh bạ -> web thấy PIC mới" time="0.972421" classname="test"/>
+	<testcase name="I-17 Góp ý qua bot: menu Góp ý -> tin nhắn kế tiếp lưu vào chatbot_db -> Quản lý xem &amp; xử lý trên web" time="0.441078" classname="test"/>
+	<testcase name="I-18 Truy vết: cùng X-Request-Id xuất hiện trong log gateway, project-service và workflow-service" time="1.119099" classname="test"/>
+	<!-- tests 18 -->
+	<!-- suites 0 -->
+	<!-- pass 18 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 12046.0444 -->
+</testsuites>

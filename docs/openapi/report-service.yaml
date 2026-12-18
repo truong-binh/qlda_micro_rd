@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: Report Service — Báo cáo, thống kê & nhắc việc
+  version: 1.0.0
+  description: |
+    Báo cáo tiến độ (quá hạn / đến hạn hôm nay / sắp đến hạn), thống kê dự án theo trạng thái,
+    nhắc việc PIC qua Lark (scheduler 8–17h giờ VN), bản tin 9h sáng, lịch sử thông báo.
+    Nhận sự kiện bất đồng bộ `project.created`, `node.updated` từ project/workflow-service.
+    Sở hữu `report_db` (sent_reminders — UNIQUE chống gửi trùng). Đọc dữ liệu dự án qua API của
+    project-service và danh bạ qua identity-service (không đọc DB của service khác).
+    Lark chưa cấu hình → các API gửi tin trả 503 (trừ dryRun), sự kiện được nhận nhưng bỏ qua gửi.
+servers:
+  - url: /
+    description: Gateway đang mở trang Swagger này (dùng cho "Try it out", chạy ở cổng nào cũng đúng)
+  - url: http://localhost:8080
+    description: API Gateway — cổng mặc định 8080
+  - url: http://report-service:4004
+    description: Trong mạng Docker
+tags: [{ name: Reports }, { name: Reminders }, { name: Internal }, { name: System }]
+paths:
+  /api/reports/progress:
+    get:
+      tags: [Reports]
+      summary: Báo cáo tiến độ toàn công ty (cùng nội dung bản tin Lark 9h)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date: { type: string, format: date }
+                  counts: { type: object, properties: { overdue: { type: integer }, dueToday: { type: integer }, dueSoon: { type: integer } } }
+                  overdue: { type: array, items: { $ref: '#/components/schemas/ReportRow' } }
+                  dueToday: { type: array, items: { $ref: '#/components/schemas/ReportRow' } }
+                  dueSoon: { type: array, items: { $ref: '#/components/schemas/ReportRow' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { description: project-service không khả dụng, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/reports/summary:
+    get:
+      tags: [Reports]
+      summary: Thống kê dự án (số bước theo trạng thái, % hoàn thành, số bước trễ)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: status, schema: { type: string, enum: ['Đang hoạt động', 'Pending', 'Hoàn tất'] } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/reminders/run:
+    post:
+      tags: [Reminders]
+      summary: (Quản lý) Chạy nhắc việc ngay. dryRun=true chỉ tính, không gửi.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: query, name: dryRun, schema: { type: boolean } }]
+      responses:
+        '200': { description: Kết quả }
+        '403': { $ref: '#/components/responses/Error' }
+        '503': { description: Chưa cấu hình Lark (khi không dryRun), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/reminders/report:
+    post:
+      tags: [Reminders]
+      summary: (Quản lý) Gửi bản tin tiến độ vào nhóm Lark. dryRun=true trả nội dung.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: query, name: dryRun, schema: { type: boolean } }]
+      responses: { '200': { description: OK }, '503': { $ref: '#/components/responses/Error' } }
+  /api/reminders/product-notify:
+    post:
+      tags: [Reminders]
+      summary: (Quản lý) Quét Base "Thông tin sản phẩm" trên Lark và gửi thông báo
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: query, name: dryRun, schema: { type: boolean } }]
+      responses: { '200': { description: OK }, '503': { $ref: '#/components/responses/Error' } }
+  /api/reminders/history:
+    get:
+      tags: [Reminders]
+      summary: (Quản lý) Lịch sử thông báo đã gửi
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+        - { in: query, name: kind, schema: { type: string } }
+        - { in: query, name: projectId, schema: { type: integer } }
+      responses: { '200': { description: OK }, '400': { $ref: '#/components/responses/Error' } }
+  /internal/events:
+    post:
+      tags: [Internal]
+      summary: Nhận sự kiện bất đồng bộ (trả 202 ngay, xử lý nền; chống gửi trùng bằng sent_reminders)
+      security: [{ internalToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [project.created, node.updated] }
+                projectId: { type: integer }
+                nodeId: { type: string }
+                oldStatus: { type: string }
+                newStatus: { type: string }
+                nodesBefore: { type: array, items: { type: object } }
+      responses:
+        '202': { description: Đã nhận }
+        '400': { $ref: '#/components/responses/Error' }
+  /internal/events/recent:
+    get:
+      tags: [Internal]
+      summary: Các sự kiện gần nhất và kết quả xử lý (phục vụ kiểm thử/giám sát)
+      security: [{ internalToken: [] }]
+      responses: { '200': { description: OK } }
+  /health:
+    get: { tags: [System], summary: Health (kèm trạng thái scheduler), responses: { '200': { description: UP }, '503': { description: DOWN } } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    internalToken: { type: apiKey, in: header, name: X-Internal-Token }
+  schemas:
+    Error:
+      type: object
+      properties: { error: { type: string }, code: { type: string }, details: { type: object }, requestId: { type: string } }
+    ReportRow:
+      type: object
+      properties:
+        project_id: { type: integer }
+        project_code: { type: string }
+        project_name: { type: string }
+        node_id: { type: string }
+        node_name: { type: string }
+        dept: { type: string, nullable: true }
+        status: { type: string }
+        pic: { type: string }
+        due: { type: string }
+        late_days: { type: integer }
+        days_left: { type: integer }
+  responses:
+    Error: { description: Lỗi, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
