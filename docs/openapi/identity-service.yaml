@@ -1,0 +1,241 @@
+openapi: 3.0.3
+info:
+  title: Identity Service — User & Authorization
+  version: 1.0.0
+  description: |
+    Đăng nhập OTP (email hoặc mã do bot Lark cấp), chế độ khách chỉ xem, nâng quyền Quản lý,
+    danh bạ PIC (pic_members) và trưởng phòng. Sở hữu database `identity_db`
+    (app_users, login_codes, pic_members).
+
+    **Public API** đi qua API Gateway (`/api/...`). **Internal API** (`/internal/...`) chỉ dành
+    cho service khác, yêu cầu header `X-Internal-Token`; gateway chặn mọi đường `/internal`.
+servers:
+  - url: /
+    description: Gateway đang mở trang Swagger này (dùng cho "Try it out", chạy ở cổng nào cũng đúng)
+  - url: http://localhost:8080
+    description: API Gateway — cổng mặc định 8080
+  - url: http://identity-service:4001
+    description: Gọi trực tiếp trong mạng Docker (đường dẫn KHÔNG có /api; dùng cho /internal)
+tags:
+  - name: Auth
+  - name: PIC members
+  - name: Internal
+  - name: System
+paths:
+  /api/auth/request-code:
+    post:
+      tags: [Auth]
+      summary: Gửi mã OTP 6 số tới email
+      description: Gateway giới hạn 5 lần/phút/IP. Chế độ demo (OTP_DEV_LOG=true) in OTP ra log service.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email], properties: { email: { type: string, format: email } } }
+      responses:
+        '200': { description: Đã tạo mã, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean }, delivered: { type: string, enum: [email, console] }, ttlMinutes: { type: integer } } } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/auth/verify:
+    post:
+      tags: [Auth]
+      summary: Xác thực OTP email -> nhận JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email, code], properties: { email: { type: string }, code: { type: string, pattern: '^\d{6}$' } } }
+      responses:
+        '200': { $ref: '#/components/responses/LoginOk' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/auth/verify-lark:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập bằng mã OTP do bot Lark gửi (chỉ nhập mã)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string } } }
+      responses:
+        '200': { $ref: '#/components/responses/LoginOk' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/auth/guest:
+    post:
+      tags: [Auth]
+      summary: Vào chế độ khách "chỉ xem" (role guest, chỉ đọc bảng Ngày hàng về)
+      responses:
+        '200': { $ref: '#/components/responses/LoginOk' }
+  /api/auth/elevate:
+    post:
+      tags: [Auth]
+      summary: Nâng quyền lên Quản lý bằng mã quản lý
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string } } }
+      responses:
+        '200': { $ref: '#/components/responses/LoginOk' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Thông tin phiên đăng nhập hiện tại
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { user: { $ref: '#/components/schemas/User' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/pic-members:
+    get:
+      tags: [PIC members]
+      summary: Danh sách PIC + trưởng phòng (dropdown chọn PIC)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { members: { type: array, items: { $ref: '#/components/schemas/PicMember' } }, leaders: { type: array, items: { type: string } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [PIC members]
+      summary: (Quản lý) Cập nhật phòng ban / tên / phòng làm trưởng của 1 PIC
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pic_name]
+              properties:
+                open_id: { type: string }
+                email: { type: string }
+                pic_name: { type: string, maxLength: 120 }
+                dept: { type: string, nullable: true }
+                lead_depts: { type: array, items: { type: string } }
+      responses:
+        '200': { description: Đã cập nhật }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [PIC members]
+      summary: (Quản lý) Xoá 1 PIC theo open_id hoặc email
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: open_id, schema: { type: string } }
+        - { in: query, name: email, schema: { type: string } }
+      responses:
+        '200': { description: Đã xoá }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /internal/members:
+    get:
+      tags: [Internal]
+      summary: Toàn bộ danh bạ PIC (cho report/chatbot)
+      security: [{ internalToken: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PicMember' } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /internal/members/lookup:
+    get:
+      tags: [Internal]
+      summary: Tìm 1 PIC theo email | open_id | name
+      security: [{ internalToken: [] }]
+      parameters:
+        - { in: query, name: email, schema: { type: string } }
+        - { in: query, name: open_id, schema: { type: string } }
+        - { in: query, name: name, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PicMember' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /internal/members/dept-leaders:
+    get:
+      tags: [Internal]
+      summary: Bản đồ phòng -> danh sách trưởng phòng
+      security: [{ internalToken: [] }]
+      responses:
+        '200': { description: OK }
+  /internal/members/sync:
+    post:
+      tags: [Internal]
+      summary: Upsert 1 thành viên đồng bộ từ Lark (chatbot-service gọi) — idempotent theo open_id
+      security: [{ internalToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [open_id, pic_name], properties: { open_id: { type: string }, pic_name: { type: string }, email: { type: string }, phone: { type: string }, dept: { type: string }, lead_depts: { type: array, items: { type: string } } } }
+      responses:
+        '200': { description: Đã đồng bộ }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /internal/login-codes/lark:
+    post:
+      tags: [Internal]
+      summary: Cấp OTP đăng nhập web cho người dùng Lark (bot gửi mã qua tin nhắn)
+      security: [{ internalToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [open_id], properties: { open_id: { type: string } } }
+      responses:
+        '200': { description: 'Cấp được: { ok: true, code, ttlMinutes, picName } — không phải PIC: { ok: false, reason: not_pic }' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /health:
+    get:
+      tags: [System]
+      summary: Tình trạng service + kết nối database
+      responses:
+        '200': { description: UP }
+        '503': { description: DOWN (database không truy cập được) }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    internalToken: { type: apiKey, in: header, name: X-Internal-Token }
+  schemas:
+    Error:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string, description: Thông báo cho người dùng (tiếng Việt) }
+        code: { type: string, example: VALIDATION_ERROR }
+        details: { type: object }
+        requestId: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string, nullable: true }
+        role: { type: string, enum: [manager, PIC, viewer, guest] }
+        picName: { type: string, nullable: true }
+        leadDepts: { type: array, items: { type: string } }
+    PicMember:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string, nullable: true }
+        pic_name: { type: string }
+        dept: { type: string, nullable: true }
+        lead_depts: { type: array, items: { type: string } }
+        open_id: { type: string, nullable: true }
+  responses:
+    LoginOk:
+      description: Đăng nhập thành công
+      content:
+        application/json:
+          schema: { type: object, properties: { token: { type: string }, user: { $ref: '#/components/schemas/User' } } }
+    ValidationError: { description: Dữ liệu không hợp lệ, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Chưa đăng nhập / token sai, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Không đủ quyền, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Không tìm thấy, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    TooManyRequests: { description: Vượt giới hạn tần suất (gateway), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    ServiceUnavailable: { description: Dịch vụ / phụ thuộc tạm thời không khả dụng, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
