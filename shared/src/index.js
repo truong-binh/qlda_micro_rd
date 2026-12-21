@@ -6,6 +6,7 @@ module.exports = {
   ...require('./requestContext'),
   ...require('./logger'),
   ...require('./httpClient'),
+  ...require('./circuitBreaker'),
   ...require('./db'),
   ...require('./createApp'),
   ...require('./idempotency'),

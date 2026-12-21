@@ -171,3 +171,99 @@ test('HC-U10 fastLookup: timeout DNS + bộ đệm lỗi -> lần gọi kế ti�
     dns.lookup = original;
   }
 });
+
+// ---------- Circuit Breaker trong HTTP client ----------
+
+test('HC-U11 service TREO: sau ngưỡng lỗi timeout, lời gọi tiếp theo bị từ chối NGAY (503, không gọi service)', async () => {
+  let hits = 0;
+  const { server, url } = await startServer(() => {
+    hits += 1; // không bao giờ trả lời
+  });
+  try {
+    const c = createServiceClient({
+      name: 'hang-svc',
+      baseUrl: url,
+      timeoutMs: 100,
+      retries: 1,
+      retryDelayMs: 10,
+      circuitBreaker: { failureThreshold: 3, openMs: 60_000 },
+    });
+    await assert.rejects(c.get('/x'), { status: 504 }); // lỗi 1, 2
+    await assert.rejects(c.get('/x'), { status: 503 }); // lỗi 3 -> OPEN, lần thử lại bị chặn
+    assert.equal(c.breaker.state, 'OPEN');
+    const before = hits;
+    const t0 = Date.now();
+    await assert.rejects(c.get('/x'), (err) => {
+      assert.equal(err.status, 503);
+      assert.equal(err.code, 'SERVICE_UNAVAILABLE');
+      assert.equal(err.details.circuit, 'OPEN');
+      assert.match(err.message, /hang-svc.*ngắt mạch/);
+      return true;
+    });
+    assert.ok(Date.now() - t0 < 50, `phải báo lỗi ngay, mất ${Date.now() - t0}ms`);
+    assert.equal(hits, before, 'mạch mở -> không gửi request tới service');
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+test('HC-U12 service vẫn TRẢ LỜI (4xx/5xx) thì không ngắt mạch', async () => {
+  let n = 0;
+  const { server, url } = await startServer((_req, res) => {
+    n += 1;
+    json(res, n % 2 ? 500 : 404, { error: 'x' });
+  });
+  try {
+    const c = createServiceClient({ name: 'alive-svc', baseUrl: url, retries: 0, circuitBreaker: { failureThreshold: 2 } });
+    for (let i = 0; i < 6; i++) await assert.rejects(c.get('/x'));
+    assert.equal(c.breaker.state, 'CLOSED');
+    assert.equal(n, 6);
+  } finally {
+    server.close();
+  }
+});
+
+test('HC-U13 service CHẾT rồi sống lại trên cùng cổng: mạch mở, tự kiểm tra /health, đóng lại và gọi được', async () => {
+  const first = await startServer(() => {});
+  const { port } = first.server.address();
+  const url = `http://127.0.0.1:${port}`;
+  await new Promise((r) => first.server.close(r)); // service chết
+  const c = createServiceClient({
+    name: 'revive-svc',
+    baseUrl: url,
+    retries: 0,
+    circuitBreaker: { failureThreshold: 2, openMs: 50 },
+  });
+  await assert.rejects(c.get('/x'), { status: 503 });
+  await assert.rejects(c.get('/x'), { status: 503 });
+  assert.equal(c.breaker.state, 'OPEN');
+  const revived = http.createServer((_req, res) => json(res, 200, { ok: true }));
+  await new Promise((r) => revived.listen(port, '127.0.0.1', r));
+  try {
+    const t0 = Date.now();
+    let data;
+    while (Date.now() - t0 < 3000) {
+      try {
+        data = await c.get('/x');
+        break;
+      } catch {
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    }
+    assert.deepEqual(data, { ok: true }, 'phải gọi được sau khi service sống lại');
+    assert.equal(c.breaker.state, 'CLOSED');
+  } finally {
+    revived.close();
+  }
+});
+
+test('HC-U14 tắt Circuit Breaker (circuitBreaker:false) -> hành vi cũ: mỗi lời gọi đều thử kết nối', async () => {
+  const { server, url } = await startServer(() => {});
+  server.close();
+  const c = createServiceClient({ name: 'nocb-svc', baseUrl: url, retries: 0, circuitBreaker: false });
+  for (let i = 0; i < 8; i++) {
+    await assert.rejects(c.get('/x'), (err) => !err.details?.circuit);
+  }
+  assert.equal(c.breaker, null);
+});

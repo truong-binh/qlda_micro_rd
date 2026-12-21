@@ -5,6 +5,8 @@
 //  4. Xác thực JWT (trừ API public) + chính sách khách "chỉ xem".
 //  5. Chuyển tiếp tới service theo bảng định tuyến (bỏ tiền tố /api), có timeout.
 //  6. Service chết/chậm -> trả JSON lỗi thống nhất 503/504 (không treo, không lộ lỗi nội bộ).
+//  7. Circuit Breaker cho từng service: lỗi kết nối/timeout liên tiếp -> ngắt mạch, trả
+//     503 ngay thay vì giữ request tới hết timeout; tự đóng mạch khi service sống lại.
 const path = require('node:path');
 const fs = require('node:fs');
 const express = require('express');
@@ -19,6 +21,9 @@ const {
   GUEST_MESSAGE,
   fastFetch,
   createFastHttpAgent,
+  getCircuitBreaker,
+  listCircuitBreakers,
+  circuitDefaults,
 } = require('@qlda/shared');
 const config = require('./config');
 const { resolveRoute, isPublic, guestAllowed } = require('./routes');
@@ -33,18 +38,42 @@ const SERVICE_LABEL = {
   chatbot: 'chatbot-service',
 };
 
-function sendError(res, status, code, error, req) {
+function sendError(res, status, code, error, req, extra) {
   if (res.headersSent) return;
-  const body = { error, code };
+  const body = { error, code, ...(extra || {}) };
   if (req?.requestId) body.requestId = req.requestId;
   res.status(status).json(body);
 }
+
+// ---------- Circuit Breaker cho từng service ----------
+const cbDefaults = circuitDefaults();
+const breakers = {};
+if (cbDefaults.enabled) {
+  for (const [s, target] of Object.entries(config.services)) {
+    const healthUrl = `${target.replace(/\/+$/, '')}/health`;
+    breakers[s] = getCircuitBreaker(`gateway->${s}`, {
+      name: SERVICE_LABEL[s],
+      trialTimeoutMs: config.proxyTimeoutMs + 1000,
+      logger,
+      // Service sống lại khi /health trả lời (mã nào cũng được), timeout ngắn.
+      probe: async () => {
+        const r = await fastFetch(healthUrl, { signal: AbortSignal.timeout(cbDefaults.probeTimeoutMs) });
+        await r.arrayBuffer().catch(() => {});
+        return true;
+      },
+    });
+  }
+}
+
+// Lỗi tầng vận chuyển (không kết nối được / timeout) mới tính là lỗi cho breaker.
+const TRANSPORT_ERRORS = new Set(['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ETIMEDOUT', 'EPIPE']);
 
 // ---------- Proxy tới từng service ----------
 // Agent dùng DNS "báo lỗi nhanh": service bị dừng -> 503 trong ~1s thay vì treo ~5s.
 const upstreamAgent = createFastHttpAgent();
 
 function createServiceProxy(service, timeoutMs) {
+  const breaker = breakers[service];
   return createProxyMiddleware({
     target: config.services[service],
     agent: upstreamAgent,
@@ -60,8 +89,12 @@ function createServiceProxy(service, timeoutMs) {
           proxyReq.destroy(new Error('upstream timeout'));
         });
       },
+      proxyRes: () => breaker?.onSuccess(), // service đã trả lời (mã nào cũng được)
       error: (err, req, res) => {
         const label = SERVICE_LABEL[service];
+        // Người dùng tự huỷ request thì không tính là lỗi của service.
+        const clientGone = req.socket?.destroyed && !req.gatewayTimedOut;
+        if (breaker && !clientGone && (req.gatewayTimedOut || TRANSPORT_ERRORS.has(err.code))) breaker.onFailure();
         if (req.gatewayTimedOut) {
           logger.warn('Service phản hồi quá chậm', { service: label, path: req.originalUrl, timeoutMs });
           return sendError(res, 504, 'UPSTREAM_TIMEOUT', `Dịch vụ ${label} phản hồi quá chậm, vui lòng thử lại sau`, req);
@@ -88,7 +121,14 @@ async function checkService(name, baseUrl) {
       signal: AbortSignal.timeout(config.healthTimeoutMs),
     });
     const body = await res.json().catch(() => ({}));
-    return { service: SERVICE_LABEL[name], status: res.ok ? 'UP' : 'DOWN', httpStatus: res.status, latencyMs: Date.now() - started, database: body.database };
+    return {
+      service: SERVICE_LABEL[name],
+      status: res.ok ? 'UP' : 'DOWN',
+      httpStatus: res.status,
+      latencyMs: Date.now() - started,
+      database: body.database,
+      circuitBreakers: body.circuitBreakers, // mạch từ service này tới service khác
+    };
   } catch (err) {
     return {
       service: SERVICE_LABEL[name],
@@ -134,7 +174,12 @@ app.get('/health', (_req, res) => {
 app.get('/health/services', async (_req, res) => {
   const results = await Promise.all(Object.entries(config.services).map(([n, url]) => checkService(n, url)));
   const allUp = results.every((r) => r.status === 'UP');
-  res.status(allUp ? 200 : 503).json({ gateway: 'UP', status: allUp ? 'UP' : 'DEGRADED', services: results });
+  res.status(allUp ? 200 : 503).json({
+    gateway: 'UP',
+    status: allUp ? 'UP' : 'DEGRADED',
+    services: results,
+    gatewayCircuitBreakers: listCircuitBreakers(), // mạch từ gateway tới từng service
+  });
 });
 
 // Tài liệu API (OpenAPI của từng service, xem bằng Swagger UI):
@@ -200,6 +245,19 @@ app.use((req, res, next) => {
     if (user.role === 'guest' && !guestAllowed(req.method, req.path)) {
       return sendError(res, 403, 'FORBIDDEN', GUEST_MESSAGE, req);
     }
+  }
+  // Mạch tới service đang mở -> báo lỗi ngay, không chuyển tiếp.
+  const breaker = breakers[route.service];
+  if (breaker && !breaker.allowRequest()) {
+    res.set('Retry-After', String(breaker.retryAfterSec()));
+    return sendError(
+      res,
+      503,
+      'SERVICE_UNAVAILABLE',
+      `Dịch vụ ${req.targetService} tạm thời không khả dụng (đã ngắt mạch để báo lỗi ngay, hệ thống tự thử lại)`,
+      req,
+      { circuit: 'OPEN' },
+    );
   }
   const proxy = route.upload ? uploadProxies[route.service] : proxies[route.service];
   return proxy(req, res, next);

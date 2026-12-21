@@ -65,7 +65,7 @@ Vai trò: `manager` (Quản lý) > `PIC` > `viewer` > `guest` (khách chỉ xem 
 | Method | Path | Mô tả |
 |---|---|---|
 | GET | /health | Gateway sống |
-| GET | /health/services | Tình trạng 5 service + database (503 `DEGRADED` nếu có service DOWN) |
+| GET | /health/services | Tình trạng 5 service + database (503 `DEGRADED` nếu có service DOWN); trạng thái Circuit Breaker (`gatewayCircuitBreakers`, `services[].circuitBreakers`) |
 | GET | /api-docs | Swagger UI (trang chung) |
 | GET | /api-docs/{service}/ | Swagger UI riêng của 1 service |
 | GET | /api-docs/specs/{service}.yaml | File OpenAPI gốc |

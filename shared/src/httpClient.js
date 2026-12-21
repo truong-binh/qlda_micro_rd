@@ -5,9 +5,13 @@
 //  - Service đích không khả dụng -> ServiceUnavailableError (503); quá chậm ->
 //    GatewayTimeoutError (504); service đích trả 4xx -> giữ nguyên status + thông báo.
 //  - Tự gắn X-Internal-Token (nếu có) và truyền tiếp X-Request-Id.
+//  - Circuit Breaker (./circuitBreaker.js): service đích lỗi kết nối/timeout liên tiếp
+//    -> ngắt mạch, các lời gọi sau báo 503 NGAY thay vì chờ hết timeout; tự kiểm tra
+//    /health của service đích để đóng mạch lại khi nó hoạt động trở lại.
 const { getRequestId } = require('./requestContext');
 const { fastFetch } = require('./network');
 const { AppError, ServiceUnavailableError, GatewayTimeoutError } = require('./errors');
+const { getCircuitBreaker, circuitDefaults } = require('./circuitBreaker');
 
 const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']);
 const RETRYABLE_STATUS = new Set([502, 503, 504]);
@@ -35,6 +39,30 @@ function buildUrl(baseUrl, path, query) {
   return url;
 }
 
+// Kiểm tra nhanh service đích còn sống: /health trả lời (mã nào cũng được) là sống.
+function healthProbe(baseUrl, timeoutMs) {
+  const url = buildUrl(baseUrl, '/health');
+  return async () => {
+    const res = await fastFetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    await res.arrayBuffer().catch(() => {});
+    return true;
+  };
+}
+
+function circuitOpenError(name) {
+  const err = new ServiceUnavailableError(
+    `Dịch vụ ${name} tạm thời không khả dụng (đã ngắt mạch để báo lỗi ngay, hệ thống tự thử lại)`,
+    { service: name, circuit: 'OPEN' },
+  );
+  err.circuitOpen = true;
+  return err;
+}
+
+/**
+ * @param {object} opts
+ * @param {false|object} [opts.circuitBreaker] false = tắt; object = tuỳ chỉnh
+ *   { failureThreshold, openMs, probe } (mặc định lấy từ biến môi trường CIRCUIT_*).
+ */
 function createServiceClient({
   name,
   baseUrl,
@@ -43,8 +71,21 @@ function createServiceClient({
   retryDelayMs = 200,
   internalToken,
   logger,
+  circuitBreaker,
 }) {
   if (!baseUrl) throw new Error(`Thiếu URL cho service ${name}`);
+
+  const cbDefaults = circuitDefaults();
+  const breaker =
+    circuitBreaker === false || !cbDefaults.enabled
+      ? null
+      : getCircuitBreaker(`${name}|${baseUrl}`, {
+          name,
+          trialTimeoutMs: timeoutMs + 1000,
+          probe: healthProbe(baseUrl, cbDefaults.probeTimeoutMs),
+          logger,
+          ...(circuitBreaker || {}),
+        });
 
   async function request(method, path, opts = {}) {
     const m = method.toUpperCase();
@@ -65,9 +106,15 @@ function createServiceClient({
 
     let lastError;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      // Mạch đang mở (kể cả vừa mở giữa các lần thử lại) -> báo lỗi ngay, không gọi nữa.
+      if (breaker && !breaker.allowRequest()) {
+        logger?.warn(`Gọi ${name} bị từ chối ngay (mạch đang mở)`, { method: m, path, attempt });
+        throw circuitOpenError(name);
+      }
       const started = Date.now();
       try {
         const res = await fastFetch(url, { method: m, headers, body, signal: AbortSignal.timeout(timeout) });
+        breaker?.onSuccess(); // service đích đã trả lời (mã nào cũng được)
         const text = await res.text();
         let data = null;
         if (text) {
@@ -101,6 +148,7 @@ function createServiceClient({
         throw new UpstreamError(res.status, message, data?.code, data?.details, name);
       } catch (err) {
         if (err instanceof AppError) throw err;
+        breaker?.onFailure();
         const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
         lastError = isTimeout
           ? new GatewayTimeoutError(`Dịch vụ ${name} phản hồi quá chậm (>${timeout}ms)`, { service: name })
@@ -125,6 +173,7 @@ function createServiceClient({
 
   return {
     name,
+    breaker,
     request,
     get: (path, opts) => request('GET', path, opts),
     post: (path, body, opts) => request('POST', path, { ...opts, body }),

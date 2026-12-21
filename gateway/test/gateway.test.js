@@ -16,6 +16,8 @@ const urlOf = (s) => `http://127.0.0.1:${s.address().port}`;
 
 let gw;
 let upstreams;
+let deadPort;
+let echoOf;
 test.before(async () => {
   const echo = (name) => (req, res) => {
     let body = '';
@@ -27,6 +29,7 @@ test.before(async () => {
       res.end(JSON.stringify({ service: name, url: req.url }));
     });
   };
+  echoOf = echo;
   const slow = (_req, res) => setTimeout(() => res.end('{}'), 2000);
   upstreams = {
     identity: await listen(echo('identity')),
@@ -36,6 +39,7 @@ test.before(async () => {
   };
   const dead = await listen(() => {});
   const deadUrl = urlOf(dead);
+  deadPort = dead.address().port;
   dead.close(); // chatbot "chết" -> kiểm tra 503
 
   Object.assign(process.env, {
@@ -48,6 +52,9 @@ test.before(async () => {
     GATEWAY_PROXY_TIMEOUT_MS: '300',
     GATEWAY_HEALTH_TIMEOUT_MS: '300',
     OTP_REQUEST_LIMIT_PER_MINUTE: '3',
+    CIRCUIT_FAILURE_THRESHOLD: '3',
+    CIRCUIT_OPEN_MS: '100',
+    CIRCUIT_PROBE_TIMEOUT_MS: '200',
     LOG_LEVEL: 'error',
   });
   const { app } = require('../src/app');
@@ -223,4 +230,50 @@ test('GW-U13 Swagger: mỗi service có trang riêng /api-docs/<service>/, trang
 
   const all = await call('GET', '/api-docs/swagger-ui-init.js');
   for (const s of services) assert.ok(all.body.includes(`/api-docs/specs/${s}.yaml`), `trang chung có ${s}`);
+});
+
+test('GW-U14 Circuit Breaker: service TREO lỗi timeout liên tiếp -> ngắt mạch, các request sau trả 503 ngay (không chờ timeout)', async () => {
+  const auth = token('manager');
+  let opened = 0;
+  for (let i = 1; i <= 5 && !opened; i++) {
+    const r = await call('GET', '/api/reports/summary', { auth });
+    if (r.body.circuit === 'OPEN') opened = i;
+    else assert.equal(r.status, 504);
+  }
+  assert.ok(opened > 0 && opened <= 3, `phải ngắt mạch sau tối đa 3 lỗi (GW-U08 đã tính 1), mở ở lần ${opened}`);
+  const t0 = Date.now();
+  const r = await call('GET', '/api/reports/summary', { auth });
+  assert.equal(r.status, 503);
+  assert.equal(r.body.code, 'SERVICE_UNAVAILABLE');
+  assert.equal(r.body.circuit, 'OPEN');
+  assert.match(r.body.error, /report-service.*ngắt mạch/);
+  assert.ok(Number(r.headers.get('retry-after')) >= 1);
+  assert.ok(Date.now() - t0 < 200, `phải trả lỗi ngay thay vì chờ timeout 300ms, mất ${Date.now() - t0}ms`);
+  const h = await call('GET', '/health/services');
+  const cb = h.body.gatewayCircuitBreakers.find((x) => x.target === 'report-service');
+  assert.equal(cb.state, 'OPEN');
+  assert.ok(cb.rejected >= 1);
+});
+
+test('GW-U15 Circuit Breaker: service CHẾT -> ngắt mạch; sống lại -> tự đóng mạch, request đi qua bình thường', async () => {
+  const auth = token('manager');
+  for (let i = 0; i < 3; i++) await call('GET', '/api/feedback', { auth });
+  let h = await call('GET', '/health/services');
+  assert.equal(h.body.gatewayCircuitBreakers.find((x) => x.target === 'chatbot-service').state, 'OPEN');
+  const blocked = await call('GET', '/api/feedback', { auth });
+  assert.equal(blocked.body.circuit, 'OPEN');
+  // chatbot sống lại trên đúng cổng cũ
+  upstreams.chatbot = await new Promise((resolve) => {
+    const s = http.createServer(echoOf('chatbot')).listen(deadPort, '127.0.0.1', () => resolve(s));
+  });
+  const t0 = Date.now();
+  let r;
+  do {
+    await new Promise((res) => setTimeout(res, 50));
+    r = await call('GET', '/api/feedback', { auth });
+  } while (r.status !== 200 && Date.now() - t0 < 3000);
+  assert.equal(r.status, 200, 'phải tự phục hồi khi service sống lại');
+  assert.equal(r.body.service, 'chatbot');
+  h = await call('GET', '/health/services');
+  assert.equal(h.body.gatewayCircuitBreakers.find((x) => x.target === 'chatbot-service').state, 'CLOSED');
 });

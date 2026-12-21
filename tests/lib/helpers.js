@@ -171,11 +171,18 @@ function serviceLogs(service, since = '5m') {
   return docker(['logs', '--no-log-prefix', '--since', since, service]);
 }
 
+// Service UP và không còn mạch nào (gateway hoặc service khác) đang NGẮT tới nó.
+// Mạch tự đóng lại trong ~CIRCUIT_OPEN_MS sau khi service trả lời /health.
 async function waitHealthy(service, timeout = 90_000) {
   return waitFor(async () => {
     const r = await api('GET', '/health/services');
     const s = (r.body?.services || []).find((x) => x.service === service);
-    return s && s.status === 'UP';
+    if (!s || s.status !== 'UP') return false;
+    const circuits = [
+      ...(r.body.gatewayCircuitBreakers || []),
+      ...(r.body.services || []).flatMap((x) => x.circuitBreakers || []),
+    ];
+    return !circuits.some((c) => c.target === service && c.state === 'OPEN');
   }, { timeout, interval: 1000, message: `${service} UP` });
 }
 

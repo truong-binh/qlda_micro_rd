@@ -65,7 +65,7 @@ Mỗi mũi tên `service → (db)` đi qua **một PostgREST riêng** (`<svc>-db
 
 | Loại | Khi nào | Cơ chế |
 |---|---|---|
-| Đồng bộ REST | Cần kết quả ngay (đọc dự án + bước, saga) | `shared/src/httpClient.js`: timeout, retry có giới hạn chỉ cho thao tác idempotent, lỗi mạng/timeout → 503/504 |
+| Đồng bộ REST | Cần kết quả ngay (đọc dự án + bước, saga) | `shared/src/httpClient.js`: timeout, retry có giới hạn chỉ cho thao tác idempotent, Circuit Breaker, lỗi mạng/timeout → 503/504 |
 | Bất đồng bộ (sự kiện) | Thông báo Lark sau khi tạo dự án / sửa bước | `POST /internal/events` → report-service trả **202** rồi xử lý nền; lỗi không ảnh hưởng thao tác chính |
 | Xác thực | Mọi request người dùng | JWT HS256 do identity phát; gateway và từng service tự kiểm (không gọi lại identity) |
 | Nội bộ | Service ↔ service | Header `X-Internal-Token`; gateway chặn mọi `/internal/*` (404) |
@@ -97,6 +97,22 @@ DNS tới container          1 s (+ negative cache 2 s) — container bị dừn
 kết nối TCP                3 s ;  truy vấn database (PostgREST)  10 s
 ```
 Môi trường test (`docker-compose.test.yml`) thu nhỏ: gateway 8 s, service 2 s, identity lookup 1 s.
+
+**Circuit Breaker** (`shared/src/circuitBreaker.js`), dùng ở 2 tầng: HTTP client giữa các service (mỗi service đích
+1 breaker / tiến trình) và API Gateway (1 breaker cho mỗi service phía sau).
+
+```
+CLOSED ──(5 lỗi kết nối/timeout LIÊN TIẾP)──► OPEN ──(mỗi 1 s gọi /health của service đích, timeout 1 s;
+  ▲                                             │       trả lời được)──► HALF_OPEN ──(1 request thử)──┐
+  └──────────────── thử thành công ◄────────────┴──────────────── thử thất bại → OPEN ◄──────────────┘
+```
+- OPEN: từ chối ngay (503 `SERVICE_UNAVAILABLE`, `details.circuit = "OPEN"` hoặc `circuit: "OPEN"` ở gateway, header
+  `Retry-After`) thay vì giữ request tới hết timeout.
+- Chỉ lỗi tầng vận chuyển (không kết nối được, timeout) được đếm. Service đích trả HTTP (kể cả 4xx/5xx) là còn sống, nên
+  503 "dây chuyền" (project báo 503 vì workflow chết) không làm gateway ngắt mạch tới project.
+- Trạng thái mạch hiện trong `GET /health` của từng service (`circuitBreakers`) và `GET /health/services`
+  (`gatewayCircuitBreakers`). Cấu hình: `CIRCUIT_BREAKER_ENABLED`, `CIRCUIT_FAILURE_THRESHOLD`, `CIRCUIT_OPEN_MS`.
+- Đánh đổi: sau khi service sống lại, mạch cần tối đa ~1 s (chu kỳ kiểm tra) để đóng.
 
 **Saga (không có transaction xuyên database):**
 - *Tạo / nhân bản dự án:* project ghi `projects` → workflow khởi tạo/sao chép bước. Lỗi/timeout → bù trừ: xoá dự án ngay,

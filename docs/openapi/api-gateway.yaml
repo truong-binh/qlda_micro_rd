@@ -46,12 +46,34 @@ paths:
                 properties:
                   gateway: { type: string }
                   status: { type: string, enum: [UP, DEGRADED] }
-                  services: { type: array, items: { type: object, properties: { service: { type: string }, status: { type: string }, latencyMs: { type: integer }, error: { type: string } } } }
+                  services:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        service: { type: string }
+                        status: { type: string }
+                        latencyMs: { type: integer }
+                        error: { type: string }
+                        circuitBreakers: { type: array, description: Mạch từ service này tới service khác, items: { $ref: '#/components/schemas/CircuitBreaker' } }
+                  gatewayCircuitBreakers: { type: array, description: Mạch từ gateway tới từng service, items: { $ref: '#/components/schemas/CircuitBreaker' } }
 components:
   schemas:
+    CircuitBreaker:
+      type: object
+      description: Trạng thái Circuit Breaker tới 1 service đích
+      properties:
+        target: { type: string, example: workflow-service }
+        state: { type: string, enum: [CLOSED, OPEN, HALF_OPEN] }
+        consecutiveFailures: { type: integer }
+        failureThreshold: { type: integer }
+        openedAt: { type: string, format: date-time, nullable: true }
+        timesOpened: { type: integer }
+        rejected: { type: integer, description: Số request bị từ chối ngay khi mạch mở }
     Error:
       type: object
       properties:
         error: { type: string }
         code: { type: string, enum: [UNAUTHORIZED, FORBIDDEN, ROUTE_NOT_FOUND, TOO_MANY_REQUESTS, UPSTREAM_TIMEOUT, SERVICE_UNAVAILABLE, INTERNAL_ERROR] }
+        circuit: { type: string, enum: [OPEN], description: Có khi request bị từ chối vì mạch tới service đang mở }
         requestId: { type: string }

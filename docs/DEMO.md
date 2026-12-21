@@ -84,12 +84,14 @@ Quyền Quản lý: bấm **Quản lý** trên web và nhập `MANAGER_CODE` tro
 | 11 | Chịu lỗi — service phụ | `docker compose -f docker-compose.yml -f docker-compose.demo.yml stop report-service` | `/health/services` = `DEGRADED`, report-service `DOWN`; web vẫn dùng bình thường (trang Báo cáo tính từ dữ liệu dự án) |
 | 12 | Chịu lỗi — service lõi | `... stop workflow-service` → tải lại web | Web không sập, hiện “Lỗi tải dữ liệu: Dịch vụ workflow-service tạm thời không khả dụng” |
 | 13 | Tự hồi phục | `docker start qlda-feelex-workflow-service-1 qlda-feelex-report-service-1` | Sau vài giây `/health/services` = `UP`, web hoạt động lại |
-| 14 | Kiểm thử (tuỳ chọn) | `cd tests && npm run test:postman` hoặc trình bày [TESTING.md](TESTING.md) | Kết quả kiểm thử đã ghi nhận |
+| 14 | Circuit Breaker | `docker compose -f docker-compose.yml -f docker-compose.demo.yml pause workflow-service` → `node scripts/demo-circuit-breaker.js` → khi script hỏi, `... unpause workflow-service` | 2–3 request đầu chờ hết timeout (504); sau đó **mạch mở**, request bị từ chối ngay (vài ms, “đã ngắt mạch”); web mở trang dự án báo lỗi ngay; unpause → mạch tự đóng trong ~1 s |
+| 15 | CI | Mở tab **Actions** của repository GitHub | Mỗi lần push, GitHub chạy unit test 7 package + lint/test/build frontend; dấu ✅ cạnh commit |
+| 16 | Kiểm thử (tuỳ chọn) | `cd tests && npm run test:postman` hoặc trình bày [TESTING.md](TESTING.md) | Kết quả kiểm thử đã ghi nhận |
 
 Mẹo trình diễn:
 - Mở sẵn 2 cửa sổ cạnh nhau: web (5180) và Lark giả lập (9999). Tin nhắn trong Lark giả lập tự cập nhật mỗi 1,5 giây.
 - Nút **Xoá lịch sử tin** (góc phải Lark giả lập) xoá tin cũ để màn hình gọn trước khi diễn.
-- Bước 11–13 nên làm cuối. Nếu dùng `docker compose start` sau khi dừng mà bị từ chối, dùng `docker start <tên container>`.
+- Bước 11–14 nên làm cuối. Nếu dùng `docker compose start` sau khi dừng mà bị từ chối, dùng `docker start <tên container>`.
 - Sau khi diễn tập, chạy lại “Làm lại từ đầu” ở mục 1 để dữ liệu về trạng thái ban đầu.
 
 ## 4. Câu hỏi tự do cho trợ lý AI

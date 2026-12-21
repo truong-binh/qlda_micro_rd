@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const { requestContextMiddleware } = require('./requestContext');
 const { notFoundHandler, createErrorHandler } = require('./errors');
+const { listCircuitBreakers } = require('./circuitBreaker');
 
 function accessLog(logger) {
   return function accessLogMiddleware(req, res, next) {
@@ -49,11 +50,14 @@ function createApp({ serviceName, logger, healthCheck, mount, jsonLimit = '2mb' 
     } catch (err) {
       details = { ok: false, error: err.message };
     }
+    const circuits = listCircuitBreakers();
     res.status(details.ok ? 200 : 503).json({
       service: serviceName,
       status: details.ok ? 'UP' : 'DOWN',
       uptimeSeconds: Math.round(startedAt),
       ...details,
+      // Trạng thái ngắt mạch của các lời gọi TỪ service này tới service khác.
+      ...(circuits.length ? { circuitBreakers: circuits } : {}),
     });
   });
 

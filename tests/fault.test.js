@@ -1,5 +1,5 @@
 // KIỂM THỬ LỖI (FAULT): dừng / treo service, mất database, Lark lỗi, crash & tự khởi động lại,
-// ghi đồng thời. Chạy trên hệ thống Docker thật với docker-compose.test.yml
+// ghi đồng thời, Circuit Breaker. Chạy trên hệ thống Docker thật với docker-compose.test.yml
 // (SERVICE_TIMEOUT_MS=2000, SERVICE_RETRIES=1, GATEWAY_PROXY_TIMEOUT_MS=8000).
 // LƯU Ý: test này dừng/khởi động container — không chạy song song với test khác.
 const test = require('node:test');
@@ -266,4 +266,75 @@ test('F-10 Idempotency đồng thời: 2 yêu cầu cùng Idempotency-Key gửi 
   const list = await api('GET', '/api/projects', { token: manager });
   assert.equal(list.body.filter((x) => x.code === body.code).length, 1);
   assert.ok(serviceLogs('project-service', '2m').length > 0);
+});
+
+test('F-11 Circuit Breaker: workflow-service TREO -> project-service và gateway ngắt mạch, trả 503 ngay; hết treo -> tự đóng mạch', async (t) => {
+  const p = await createProject(manager);
+  const timeline = [];
+  const circuitOf = (h, where, target) => {
+    const list = where === 'gateway'
+      ? h.body.gatewayCircuitBreakers || []
+      : (h.body.services.find((x) => x.service === where)?.circuitBreakers || []);
+    return list.find((c) => c.target === target)?.state;
+  };
+  docker(['pause', 'workflow-service']);
+  try {
+    // (1) project-service -> workflow-service: mỗi request 2 lần thử x timeout 2s.
+    //     Đủ 5 lỗi timeout liên tiếp (request thứ 3) thì mạch mở.
+    let openedAt = 0;
+    for (let i = 1; i <= 4 && !openedAt; i++) {
+      const r = await api('GET', `/api/projects/${p.id}`, { token: manager });
+      timeline.push(`project#${i} ${r.status} ${r.ms}ms${r.body?.details?.circuit ? ' [mạch mở]' : ''}`);
+      if (r.body?.details?.circuit === 'OPEN') openedAt = i;
+      else assert.equal(r.status, 504);
+    }
+    assert.ok(openedAt > 0 && openedAt <= 3, `mạch phải mở chậm nhất ở request thứ 3 (mở ở ${openedAt})`);
+    for (let i = 0; i < 5; i++) {
+      const r = await api('GET', `/api/projects/${p.id}`, { token: manager });
+      timeline.push(`project(mạch mở) ${r.status} ${r.ms}ms`);
+      assert.equal(r.status, 503);
+      assert.equal(r.body.code, 'SERVICE_UNAVAILABLE');
+      assert.equal(r.body.details.circuit, 'OPEN');
+      assert.match(r.body.error, /workflow-service.*ngắt mạch/);
+      assert.ok(r.ms < 500, `mạch mở phải báo lỗi ngay, mất ${r.ms}ms`);
+      noLeak(r.body);
+    }
+    // Danh sách dự án (không cần workflow) không bị ảnh hưởng
+    assert.equal((await api('GET', '/api/projects', { token: manager })).status, 200);
+
+    // (2) gateway -> workflow-service: 5 request cùng lúc chờ hết timeout gateway (8s) -> mạch mở
+    const burst = await Promise.all(Array.from({ length: 5 }, () => api('GET', '/api/workflow/template', { token: manager })));
+    timeline.push(`gateway burst: ${burst.map((r) => `${r.status}/${r.ms}ms`).join(', ')}`);
+    assert.ok(burst.every((r) => r.status === 504));
+    const fast = await api('GET', '/api/workflow/template', { token: manager });
+    timeline.push(`gateway(mạch mở) ${fast.status} ${fast.ms}ms`);
+    assert.equal(fast.status, 503);
+    assert.equal(fast.body.circuit, 'OPEN');
+    assert.ok(Number(fast.headers.get('retry-after')) >= 1);
+    assert.ok(fast.ms < 500, `gateway mạch mở phải trả lỗi ngay, mất ${fast.ms}ms`);
+
+    const h = await api('GET', '/health/services');
+    assert.equal(circuitOf(h, 'project-service', 'workflow-service'), 'OPEN');
+    assert.equal(circuitOf(h, 'gateway', 'workflow-service'), 'OPEN');
+  } finally {
+    docker(['unpause', 'workflow-service']);
+  }
+  // (3) Hết treo -> /health của workflow trả lời -> mạch tự đóng, request đi qua bình thường
+  const t0 = Date.now();
+  await waitFor(async () => (await api('GET', `/api/projects/${p.id}`, { token: manager })).status === 200, {
+    timeout: 20_000,
+    interval: 200,
+    message: 'chi tiết dự án gọi được sau khi workflow hết treo',
+  });
+  const recoveredMs = Date.now() - t0;
+  await waitFor(async () => (await api('GET', '/api/workflow/template', { token: manager })).status === 200, {
+    timeout: 20_000,
+    interval: 200,
+    message: 'gateway đóng mạch tới workflow',
+  });
+  const h2 = await api('GET', '/health/services');
+  assert.equal(circuitOf(h2, 'project-service', 'workflow-service'), 'CLOSED');
+  assert.equal(circuitOf(h2, 'gateway', 'workflow-service'), 'CLOSED');
+  t.diagnostic(timeline.join(' | '));
+  t.diagnostic(`phục hồi (unpause -> GET chi tiết 200): ${recoveredMs}ms`);
 });
