@@ -1,5 +1,22 @@
 # Changelog (kỹ thuật)
 
+## [1.2.0] — 2026-12-21 — Circuit Breaker & CI
+
+### Chịu lỗi
+- **Circuit Breaker** (`shared/src/circuitBreaker.js`) ở HTTP client giữa các service và ở API Gateway: 5 lỗi kết nối/timeout
+  liên tiếp → mạch mở, request bị từ chối ngay (503, `circuit: "OPEN"`, `Retry-After`); mỗi 1 s kiểm tra `/health` của
+  service đích, trả lời được → cho 1 request thử → đóng mạch. Trạng thái mạch hiện trong `/health` và `/health/services`.
+  Biến môi trường: `CIRCUIT_BREAKER_ENABLED`, `CIRCUIT_FAILURE_THRESHOLD`, `CIRCUIT_OPEN_MS`.
+- Test mới: CB-U01..05, HC-U11..14 (shared), GW-U14..15 (gateway), **F-11** (fault: workflow treo → ngắt mạch → tự phục hồi).
+  Helper `waitHealthy` chờ thêm tới khi không còn mạch nào đang mở tới service.
+- `scripts/demo-circuit-breaker.js`: script trình diễn (dùng phiên khách, không cần mật khẩu).
+
+### CI
+- GitHub Actions `.github/workflows/ci.yml`: unit test 7 package (song song) + lint/test/build frontend mỗi lần push / PR.
+
+### Frontend
+- Thanh menu của tài khoản Quản lý không còn xuống 2 hàng ở màn hình 1280–1440 px; icon đổi sáng/tối không bị bóp.
+
 ## [1.1.0] — 2026-12-18 — Chế độ demo & thương hiệu demo
 
 ### Demo

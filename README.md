@@ -1,11 +1,13 @@
 # ĐẢM BẢO CHẤT LƯỢNG VÀ KIỂM THỬ HỆ THỐNG QUẢN LÝ QUY TRÌNH PHÁT TRIỂN SẢN PHẨM R&D MIORA BEAUTY
 
+[![CI](https://github.com/truong-binh/qlda_micro_rd/actions/workflows/ci.yml/badge.svg)](https://github.com/truong-binh/qlda_micro_rd/actions/workflows/ci.yml)
+
 Hệ thống quản lý quy trình R&D 27 bước của Miora Beauty (thương hiệu mỹ phẩm hư cấu dùng cho đồ án), chuyển từ monolith (`ozovn_feelex`) sang **microservices**:
 5 service nghiệp vụ, 1 API Gateway, frontend React, mỗi service có database riêng — chạy bằng một lệnh `docker compose up --build`.
 
 | Thành phần | Thư mục | Cổng (container) | Vai trò |
 |---|---|---|---|
-| API Gateway | `gateway/` | 8080 (public) | Định tuyến, JWT, rate limit, timeout, health tổng hợp, Swagger |
+| API Gateway | `gateway/` | 8080 (public) | Định tuyến, JWT, rate limit, timeout, Circuit Breaker, health tổng hợp, Swagger |
 | identity-service | `services/identity-service/` | 4001 | Đăng nhập OTP / bot Lark / khách, JWT, danh bạ PIC |
 | project-service | `services/project-service/` | 4002 | Dự án, saga tạo/nhân bản/xoá |
 | workflow-service | `services/workflow-service/` | 4003 | Quy trình 27 bước, luật phụ thuộc, upload |
@@ -13,7 +15,7 @@ Hệ thống quản lý quy trình R&D 27 bước của Miora Beauty (thương h
 | chatbot-service | `services/chatbot-service/` | 4005 | Bot Lark, trợ lý AI, góp ý |
 | frontend | `frontend/` | 80 → 5173 (public) | React SPA (nginx), chỉ gọi gateway |
 | Database | `database/` | — | Postgres 16: 5 database + 5 PostgREST |
-| Thư viện chung | `shared/` | — | Lỗi chuẩn, auth, HTTP client timeout/retry, logger, idempotency |
+| Thư viện chung | `shared/` | — | Lỗi chuẩn, auth, HTTP client timeout/retry/Circuit Breaker, logger, idempotency |
 
 Tài liệu: [Kiến trúc](docs/ARCHITECTURE.md) · [API](docs/API.md) · [OpenAPI](docs/openapi/) · [Kiểm thử & kết quả](docs/TESTING.md) ·
 [Checklist yêu cầu](docs/REQUIREMENTS_CHECKLIST.md) · [**Kịch bản demo**](docs/DEMO.md) · [Postman](postman/) · [Changelog](CHANGELOG.md) · README trong từng service.
@@ -85,6 +87,10 @@ npm run test:fault          # dừng/treo service, mất DB, Lark lỗi, crash, 
 node run-postman.js         # Postman collection bằng Newman
 ```
 Kết quả JUnit trong `tests/results/`. Kết quả đã chạy và lỗi tìm được: [docs/TESTING.md](docs/TESTING.md).
+
+**CI (GitHub Actions, `.github/workflows/ci.yml`):** mỗi lần push lên `main` hoặc mở pull request, GitHub tự chạy unit test
+của `shared`, gateway và 5 service (song song) cùng lint + unit test + build frontend. Kết quả ở tab **Actions** và huy hiệu đầu
+trang. Kiểm thử hệ thống/fault cần Docker Compose đầy đủ nên vẫn chạy trên máy nhóm theo lệnh ở trên.
 
 ## 3. Cấu hình bên ngoài (production)
 

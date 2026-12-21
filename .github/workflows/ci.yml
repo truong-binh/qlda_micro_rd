@@ -1,0 +1,77 @@
+# CI: mỗi lần push / mở pull request, GitHub tự chạy kiểm thử tự động.
+#  - unit     : unit test của thư viện chung, API Gateway và 5 service (node --test), chạy song song.
+#  - frontend : lint (oxlint), unit test (vitest) và build (tsc + vite).
+# Kiểm thử hệ thống / fault injection cần Docker Compose đầy đủ nên vẫn chạy trên máy nhóm
+# (xem docs/TESTING.md).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: unit (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - shared
+          - gateway
+          - services/identity-service
+          - services/project-service
+          - services/workflow-service
+          - services/report-service
+          - services/chatbot-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            shared/package-lock.json
+            ${{ matrix.package }}/package-lock.json
+      # Các service dùng thư viện chung qua "file:../shared": cài shared trước.
+      - name: Cài thư viện chung
+        if: matrix.package != 'shared'
+        working-directory: shared
+        run: npm ci --no-audit --no-fund
+      - name: Cài phụ thuộc
+        working-directory: ${{ matrix.package }}
+        run: npm ci --no-audit --no-fund
+      - name: Chạy unit test
+        working-directory: ${{ matrix.package }}
+        run: npm test
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Unit test
+        run: npm test
+      - name: Build
+        run: npm run build
