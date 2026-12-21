@@ -10,7 +10,7 @@ function clock(start = 1_000_000) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('CB-U01 đủ ngưỡng lỗi LIÊN TIẾP mới ngắt mạch; 1 lần thành công xoá bộ đếm', () => {
+test('CBR-U01 đủ ngưỡng lỗi LIÊN TIẾP mới ngắt mạch; 1 lần thành công xoá bộ đếm', () => {
   const c = clock();
   const cb = new CircuitBreaker({ name: 'svc', failureThreshold: 3, openMs: 1000, now: c.now });
   cb.onFailure();
@@ -25,7 +25,7 @@ test('CB-U01 đủ ngưỡng lỗi LIÊN TIẾP mới ngắt mạch; 1 lần th�
   assert.equal(cb.snapshot().timesOpened, 1);
 });
 
-test('CB-U02 OPEN từ chối ngay; hết openMs -> HALF_OPEN cho đúng 1 lời gọi thử; thử thành công -> CLOSED', () => {
+test('CBR-U02 OPEN từ chối ngay; hết openMs -> HALF_OPEN cho đúng 1 lời gọi thử; thử thành công -> CLOSED', () => {
   const c = clock();
   const cb = new CircuitBreaker({ name: 'svc', failureThreshold: 1, openMs: 1000, trialTimeoutMs: 5000, now: c.now });
   cb.onFailure();
@@ -42,7 +42,7 @@ test('CB-U02 OPEN từ chối ngay; hết openMs -> HALF_OPEN cho đúng 1 lời
   assert.equal(cb.allowRequest(), true);
 });
 
-test('CB-U03 HALF_OPEN: lời gọi thử thất bại -> OPEN lại; lời gọi thử bị "mất" quá trialTimeoutMs -> cho thử lại', () => {
+test('CBR-U03 HALF_OPEN: lời gọi thử thất bại -> OPEN lại; lời gọi thử bị "mất" quá trialTimeoutMs -> cho thử lại', () => {
   const c = clock();
   const cb = new CircuitBreaker({ name: 'svc', failureThreshold: 1, openMs: 1000, trialTimeoutMs: 3000, now: c.now });
   cb.onFailure();
@@ -59,7 +59,7 @@ test('CB-U03 HALF_OPEN: lời gọi thử thất bại -> OPEN lại; lời gọ
   assert.equal(cb.allowRequest(), true, 'quá trialTimeoutMs -> cho lời gọi thử mới');
 });
 
-test('CB-U04 có probe: OPEN giữ nguyên khi /health chưa trả lời; probe thành công -> HALF_OPEN', async () => {
+test('CBR-U04 có probe: OPEN giữ nguyên khi /health chưa trả lời; probe thành công -> HALF_OPEN', async () => {
   let alive = false;
   let probes = 0;
   const cb = new CircuitBreaker({
@@ -85,7 +85,7 @@ test('CB-U04 có probe: OPEN giữ nguyên khi /health chưa trả lời; probe 
   assert.equal(cb.state, S.CLOSED);
 });
 
-test('CB-U05 lời gọi cũ còn treo trả lỗi muộn khi mạch đã OPEN: không làm sai trạng thái', () => {
+test('CBR-U05 lời gọi cũ còn treo trả lỗi muộn khi mạch đã OPEN: không làm sai trạng thái', () => {
   const c = clock();
   const cb = new CircuitBreaker({ name: 'svc', failureThreshold: 2, openMs: 1000, now: c.now });
   cb.onFailure();

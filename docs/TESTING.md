@@ -1,14 +1,15 @@
 # Kiểm thử — kết quả thực tế
 
-Mọi số liệu dưới đây là kết quả **đã chạy** trên máy phát triển (Windows 11, Docker Desktop, Node 22) ngày 18/12/2026.
+Mọi số liệu dưới đây là kết quả **đã chạy** trên máy phát triển (Windows 11, Docker Desktop, Node 22) ngày **21/12/2026**
+(stack kiểm thử riêng `qlda-baocao`, bản mã có Circuit Breaker — commit `da21660`). Lần chạy trước đó: 18/12/2026.
 Không có số liệu hiệu năng/tải nào được đo — hệ thống **chưa được kiểm thử tải**.
 
 ## 1. Tổng hợp (lần chạy cuối)
 
 | Mức | Công cụ | Vị trí | Số test | PASS | FAIL |
 |---|---|---|---|---|---|
-| Unit — shared (lỗi, auth, validate, HTTP client, DNS) | node:test | `shared/test` | 16 | 16 | 0 |
-| Unit — gateway | node:test | `gateway/test` | 13 | 13 | 0 |
+| Unit — shared (lỗi, auth, validate, HTTP client, DNS, Circuit Breaker) | node:test | `shared/test` | 25 | 25 | 0 |
+| Unit — gateway | node:test | `gateway/test` | 15 | 15 | 0 |
 | Unit — identity-service | node:test | `services/identity-service/test` | 7 | 7 | 0 |
 | Unit — project-service | node:test | `services/project-service/test` | 11 | 11 | 0 |
 | Unit — workflow-service | node:test | `services/workflow-service/test` | 13 | 13 | 0 |
@@ -18,13 +19,17 @@ Không có số liệu hiệu năng/tải nào được đo — hệ thống **c
 | API (qua gateway, hệ thống Docker thật) | node:test + fetch | `tests/api.test.js` | 32 | 32 | 0 |
 | Integration (liên service) | node:test | `tests/integration.test.js` | 18 | 18 | 0 |
 | Frontend (container nginx thật) | node:test | `tests/frontend.test.js` | 7 | 7 | 0 |
-| Fault (dừng/treo/crash/mất DB/Lark lỗi/đồng thời) | node:test + docker | `tests/fault.test.js` | 10 | 10 | 0 |
+| Fault (dừng/treo/crash/mất DB/Lark lỗi/đồng thời/Circuit Breaker) | node:test + docker | `tests/fault.test.js` | 11 | 11 | 0 |
 | Postman collection | Newman 6 | `postman/` | 34 request / 56 assertion | 56 | 0 |
 
-**Tổng: 154 test tự động + 56 assertion Postman + 7 bước kiểm thử thủ công trên trình duyệt — PASS toàn bộ ở lần chạy cuối.**
+**Tổng: 166 test tự động + 56 assertion Postman + 7 bước kiểm thử thủ công trên trình duyệt — PASS toàn bộ ở lần chạy cuối.**
+
+**CI (GitHub Actions):** mỗi lần push/PR, `.github/workflows/ci.yml` chạy lại unit test của 7 package (shared, gateway, 5 service)
+và lint + unit test + build frontend trên `ubuntu-latest`, Node 22. Lần chạy đầu (run #1, commit `da21660`, 21/12/2026): 8/8 job
+thành công trong 24 s.
 Báo cáo JUnit: `tests/results/{api,integration,frontend,fault,postman}.xml`; log: `tests/results/*-run.log`.
 
-**Chạy lại sau khi thêm chế độ demo & đổi thương hiệu (v1.1.0, 18/12/2026):** unit identity 7/7, report 5/5, chatbot 9/9,
+**(Lịch sử) Chạy lại sau khi thêm chế độ demo & đổi thương hiệu (v1.1.0, 18/12/2026):** unit identity 7/7, report 5/5, chatbot 9/9,
 frontend (Vitest) 13/13; API 32/32, Integration 18/18 (gồm các test dùng Fake Lark đã viết lại), Frontend 7/7 — PASS.
 Sau đó thêm trang Swagger riêng từng service + server `/` trong OpenAPI: unit gateway 13/13 (thêm **GW-U13**), kiểm tra thủ công
 trên Chrome: "Try it out" gọi `http://localhost:8090/health/services` → 200 và `GET /api/projects` (Authorize bằng token PIC demo) → 200.
@@ -54,8 +59,9 @@ npm run test:api && npm run test:integration && npm run test:frontend && npm run
 | ID | Nội dung | Kết quả |
 |---|---|---|
 | SH-U01..06 | Ánh xạ lỗi DB→HTTP; validate; requireAuth/Manager/denyGuest/requireInternal 401/403; idempotency; error handler không lộ chi tiết; datePlanner bỏ CN & ngày lễ | PASS |
-| HC-U01..10 | HTTP client: gắn token/requestId; retry có giới hạn cho GET; POST không retry; POST idempotent được retry; chậm→504; không chạy→503; 4xx giữ nguyên; 500→502; DNS không phân giải→503 nhanh; DNS timeout + negative cache | PASS |
-| GW-U01..13 | Định tuyến; bỏ `/api`; body nguyên vẹn; 401; API public; khách chỉ 2 API; chặn `/internal`; treo→504; chết→503; 404 JSON; rate limit 429 + Retry-After; health DEGRADED; Swagger riêng từng service | PASS |
+| HC-U01..14 | HTTP client: gắn token/requestId; retry có giới hạn cho GET; POST không retry; POST idempotent được retry; chậm→504; không chạy→503; 4xx giữ nguyên; 500→502; DNS không phân giải→503 nhanh; DNS timeout + negative cache; **service treo → mạch mở, từ chối ngay không gọi service; 4xx/5xx không mở mạch; chết rồi sống lại → tự đóng mạch; tắt breaker → hành vi cũ** | PASS |
+| CBR-U01..05 | Circuit Breaker: đủ ngưỡng lỗi liên tiếp mới mở; OPEN từ chối ngay, hết thời gian → HALF_OPEN 1 lời gọi thử; thử lỗi → OPEN lại; probe `/health` → HALF_OPEN; lỗi muộn không làm sai trạng thái | PASS |
+| GW-U01..15 | Định tuyến; bỏ `/api`; body nguyên vẹn; 401; API public; khách chỉ 2 API; chặn `/internal`; treo→504; chết→503; 404 JSON; rate limit 429 + Retry-After; health DEGRADED; Swagger riêng từng service; **Circuit Breaker: treo → mạch mở, 503 ngay + Retry-After; chết → sống lại → tự đóng mạch** | PASS |
 | ID-U01..07 | Email; OTP 6 số + hash theo email; token khách; nâng quyền đúng/sai mã; trưởng phòng (lead_depts / is_leader cũ); khớp tên PIC | PASS |
 | PJ-U01..11 | Validate tạo/sửa; saga tạo OK; bù trừ khi workflow chết; bù trừ thất bại báo rõ; trùng mã 409 không gọi workflow; saga xoá + khôi phục; workflow chết khi xoá; nhân bản 400/404; đối soát bước mồ côi; **saga giới hạn 2 lần thử & bù trừ không chờ dọn bước** | PASS |
 | WF-U01..13 | 27 bước hợp lệ; chặn Đã xong khi bước trước chưa xong; mở bước kế tiếp; revert cascade; validate patch; phân quyền Quản lý/PIC/trưởng phòng/viewer/khách; tự điền/xoá ngày; ẩn ghi chú nhánh B; ngày dự kiến baseline | PASS |
@@ -108,7 +114,7 @@ cả local và trong Docker build.
 | E2E-06 | Bước thuộc phòng khác (PP, TK) | Không sửa được | Ô trạng thái/phòng bị khoá | PASS |
 | E2E-07 | Trang "Báo cáo" | Bảng deadline, số bước trễ hạn | Hiển thị; dữ liệu từ `GET :8090/api/projects/with-nodes` 200 | PASS |
 
-### 3.5 Fault (`tests/fault.test.js`) — 10/10 PASS
+### 3.5 Fault (`tests/fault.test.js`) — 11/11 PASS
 | ID | Tình huống | Kỳ vọng | Thực tế (lần chạy cuối) |
 |---|---|---|---|
 | F-01 | Dừng workflow-service | Gateway 503 < 3s, danh sách dự án vẫn 200, chi tiết 503 rõ ràng, tạo dự án → saga bù trừ, bật lại → bình thường | PASS (6.5s cả test) |
@@ -121,6 +127,7 @@ cả local và trong Docker build.
 | F-08 | Giết tiến trình project-service | Trong lúc chết 503; Docker tự khởi động lại | PASS (trong lúc crash: HTTP 503) |
 | F-09 | 5 request tạo cùng mã đồng thời | Đúng 1×201, 4×409, 1 bản ghi | PASS |
 | F-10 | 2 request cùng Idempotency-Key đồng thời | 1 dự án duy nhất | PASS |
+| F-11 | Treo workflow (`docker pause`) — Circuit Breaker | Chi tiết dự án: tối đa 3 request chờ timeout rồi mạch project→workflow mở, request sau 503 < 500 ms (`details.circuit=OPEN`); gateway: 5 request chờ 8 s rồi mạch mở, 503 ngay + `Retry-After`; danh sách dự án vẫn 200; unpause → mạch tự đóng | PASS — 504/4223, 504/4237, 503/2227 (mạch mở), sau đó 17–38 ms; gateway 5×504/~8 s rồi 503/7 ms; phục hồi 507 ms |
 
 ### 3.6 Postman / Newman — 34 request, 56 assertion, 0 lỗi
 Thư mục: Gửi OTP → Identity (7) → Project (10) → Workflow (5) → Report (5) → Chatbot (2) → Gateway (4).
@@ -143,6 +150,8 @@ Thư mục: Gửi OTP → Identity (7) → Project (10) → Workflow (5) → Rep
 | 11 | I-09 | Đổi ngày bắt đầu không tính lại `planned_date` | Xác nhận là hành vi của hệ thống gốc (baseline giữ nguyên) → giữ nguyên, test kiểm tra hạn động | I-09 PASS |
 | 12 | Rà soát bảo mật (giai đoạn 8) | nginx của frontend lộ phiên bản (`Server: nginx/1.27.5`), thiếu `X-Content-Type-Options`/`X-Frame-Options` | `server_tokens off` + header bảo mật trong `frontend/nginx.conf` | FE-07 PASS |
 | 13 | Diễn tập demo với Lark giả lập | Tin nhắn Lark (nhắc việc, mã đăng nhập) và email OTP chứa **cố định URL production** của hệ thống gốc → người dùng bản local/demo bị dẫn sang hệ thống khác | Dùng `APP_URL` trong report/chatbot/identity | Diễn tập: link trong tin nhắn trỏ `http://localhost:5180` |
+| 14 | FE-03 trên stack kiểm thử riêng (21/12) | Test so URL trong bundle với `PUBLIC_GATEWAY_URL` của `.env` (stack demo 8090) trong khi stack kiểm thử build với 8091 → FAIL sai (lỗi của test, không phải hệ thống) | Test ưu tiên `PUBLIC_GATEWAY_URL` của môi trường đang chạy | Frontend 7/7 PASS trên stack kiểm thử |
+| 15 | Diễn tập demo trên máy chủ (21/12) | Tài khoản Quản lý: thanh menu xuống 2 hàng ở màn hình 1280–1440 px, icon đổi sáng/tối bị bóp còn 1 chấm | `appbar.css`/`button.css`: menu không co, ẩn bớt email/phụ đề theo độ rộng, icon không bị co (commit `46b2b29`) | Ảnh chụp 420–1906 px; ảnh giao diện trong báo cáo chụp lại |
 
 Các lần sửa test (không phải lỗi hệ thống): kỳ vọng sai về chuẩn hoá PIC dạng chuỗi, OTP sai trả 400 (như bản gốc),
 `projectIds` rỗng trả `{}`, cấu trúc `summary`, thiếu `jsonwebtoken` trong devDependencies của gateway, `t.diagnostic`.

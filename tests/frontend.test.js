@@ -36,7 +36,9 @@ test('FE-02 SPA fallback: tải thẳng đường dẫn con (/projects/1, /login
 
 test('FE-03 bundle trỏ tới API GATEWAY, không gọi trực tiếp microservice hay backend cũ', () => {
   assert.ok(bundle.length > 1000);
-  assert.ok(bundle.includes(ENV.PUBLIC_GATEWAY_URL || GATEWAY), `bundle phải chứa URL gateway ${ENV.PUBLIC_GATEWAY_URL}`);
+  // URL gateway mà bundle được build với: biến môi trường của stack đang test (vd stack riêng 8091) ưu tiên hơn .env.
+  const expected = process.env.PUBLIC_GATEWAY_URL || ENV.PUBLIC_GATEWAY_URL || GATEWAY;
+  assert.ok(bundle.includes(expected), `bundle phải chứa URL gateway ${expected}`);
   assert.ok(!bundle.includes('localhost:4000'), 'không còn trỏ backend monolith cũ :4000');
   for (const port of [4001, 4002, 4003, 4004, 4005]) {
     assert.ok(!bundle.includes(`:${port}`), `không gọi thẳng service cổng ${port}`);

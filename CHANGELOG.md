@@ -7,7 +7,7 @@
   liên tiếp → mạch mở, request bị từ chối ngay (503, `circuit: "OPEN"`, `Retry-After`); mỗi 1 s kiểm tra `/health` của
   service đích, trả lời được → cho 1 request thử → đóng mạch. Trạng thái mạch hiện trong `/health` và `/health/services`.
   Biến môi trường: `CIRCUIT_BREAKER_ENABLED`, `CIRCUIT_FAILURE_THRESHOLD`, `CIRCUIT_OPEN_MS`.
-- Test mới: CB-U01..05, HC-U11..14 (shared), GW-U14..15 (gateway), **F-11** (fault: workflow treo → ngắt mạch → tự phục hồi).
+- Test mới: CBR-U01..05, HC-U11..14 (shared), GW-U14..15 (gateway), **F-11** (fault: workflow treo → ngắt mạch → tự phục hồi).
   Helper `waitHealthy` chờ thêm tới khi không còn mạch nào đang mở tới service.
 - `scripts/demo-circuit-breaker.js`: script trình diễn (dùng phiên khách, không cần mật khẩu).
 
