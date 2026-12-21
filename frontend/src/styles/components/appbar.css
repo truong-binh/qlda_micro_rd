@@ -23,7 +23,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-4);
-  flex-wrap: wrap;
+  /* Màn rộng: 1 hàng. Tài khoản Quản lý có 6 tab -> nếu cho xuống dòng, cụm người dùng bị đẩy
+     xuống hàng 2 lệch trái. Thương hiệu co lại (phụ đề cắt "…"); màn hẹp xem @media cuối file. */
+  flex-wrap: nowrap;
 }
 
 /* ---------- Thương hiệu ---------- */
@@ -37,6 +39,8 @@
   padding: var(--sp-1);
   margin: calc(var(--sp-1) * -1);
   transition: opacity var(--t);
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .brand:hover {
@@ -90,6 +94,7 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  flex: none;
 }
 
 .nav-tab {
@@ -123,7 +128,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  flex-wrap: wrap;
+  flex: none;
+  flex-wrap: nowrap;
 }
 
 /* Nút trên nền teal: bản sáng, viền mờ (đè .btn.ghost nền sáng). */
@@ -134,6 +140,12 @@
   min-height: var(--control-h-sm);
   padding: 0 var(--sp-3);
   font-size: var(--fs-sm);
+}
+
+/* Nút chỉ có icon (đổi sáng/tối): bỏ padding của .appbar .btn.ghost ở trên — nếu không, nút rộng
+   30px trừ 2×12px padding làm icon bị bóp còn ~4px. */
+.appbar .btn.icon-btn {
+  padding: 0;
 }
 
 .appbar .btn.ghost:hover {
@@ -189,14 +201,23 @@
 }
 
 /* ---------- Hẹp: xuống dòng cho gọn ---------- */
+@media (max-width: 1366px) {
+  /* Email vẫn xem được khi rê chuột lên chip (thuộc tính title). */
+  .user-email {
+    display: none;
+  }
+}
+
 @media (max-width: 1180px) {
   .brand-sub {
     display: none;
   }
 }
 
-@media (max-width: 900px) {
+/* Không đủ chỗ cho 1 hàng (6 tab của Quản lý): thanh tab xuống hàng riêng, cuộn ngang nếu cần. */
+@media (max-width: 1240px) {
   .appbar-inner {
+    flex-wrap: wrap;
     justify-content: flex-start;
   }
   .nav-tabs {
@@ -208,8 +229,5 @@
   }
   .toolbar {
     margin-left: auto;
-  }
-  .user-email {
-    display: none;
   }
 }

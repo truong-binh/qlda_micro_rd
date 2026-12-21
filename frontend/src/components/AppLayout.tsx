@@ -159,7 +159,10 @@ export function AppLayout() {
                                           <ThemeIcon dark={theme === "dark"} />
                                     </button>
                                     {user && (
-                                          <span className="user-chip">
+                                          <span
+                                                className="user-chip"
+                                                title={user.email || undefined}
+                                          >
                                                 <span
                                                       className="user-avatar"
                                                       aria-hidden="true"

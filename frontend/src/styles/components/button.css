@@ -148,4 +148,5 @@
 
 .btn.icon-btn svg {
   display: block;
+  flex: none;
 }
